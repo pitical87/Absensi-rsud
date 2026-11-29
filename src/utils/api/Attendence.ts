@@ -1,4 +1,15 @@
 import api from "./client";
+import type { GpsSample } from "../GeoLocation";
+
+export const getAbsenSesi = async (): Promise<{
+  sukses: boolean;
+  nonce: string;
+  expires_in: number;
+  server_time: number;
+}> => {
+  const res = await api.get("/absen/sesi");
+  return res.data;
+};
 
 export const absen = async (data: {
   tipe: "datang" | "pulang";
@@ -6,6 +17,8 @@ export const absen = async (data: {
   lng: number;
   akurasi?: number;
   foto?: string;
+  nonce?: string;
+  gps_samples?: GpsSample[];
   gps_anomali?: string[];
 }) => {
   const response = await api.post("/absen", data);

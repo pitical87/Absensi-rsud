@@ -8,6 +8,7 @@ import {
   LOCATION_FRESH_MS,
   MAX_ACCEPTABLE_ACCURACY,
   MAX_DISTANCE,
+  type GpsSample,
 } from "../../utils/GeoLocation";
 import { useEffect, useRef, useState } from "react";
 import { absen } from "../../utils/api/Attendence";
@@ -24,17 +25,21 @@ type HasilAbsen = {
   status?: string;
   menit?: number;
   bintang?: number;
+  anomali?: boolean;
+  anomali_berat?: boolean;
 };
 
 type Props = {
   setCurrentStep: (step: number) => void;
   onSuccess?: (result: HasilAbsen) => void;
+  nonce?: string | null;
   data: {
     latitude: number;
     longitude: number;
     accuracy: number;
     distance: number;
     capturedAt: number;
+    samples?: GpsSample[];
     suspiciousReasons: string[];
     image: string | null;
   };
@@ -43,6 +48,7 @@ type Props = {
 export default function ConfirmPresent({
   setCurrentStep,
   onSuccess,
+  nonce,
   data,
 }: Props) {
   const { type } = useParams();
@@ -98,6 +104,7 @@ export default function ConfirmPresent({
       let lat = data.latitude;
       let lng = data.longitude;
       let akurasi = data.accuracy;
+      const gpsSamples: GpsSample[] = [...(data.samples ?? [])];
       const gpsAnomali = [...data.suspiciousReasons];
 
       // Jika koordinat sudah lebih dari 60 detik, verifikasi ulang GPS segar
@@ -129,6 +136,7 @@ export default function ConfirmPresent({
           lat = fresh.lat;
           lng = fresh.lng;
           akurasi = fresh.accuracy;
+          gpsSamples.push(fresh);
         } catch (geoErr) {
           const geoMsg =
             geoErr instanceof Error && geoErr.message
@@ -146,6 +154,8 @@ export default function ConfirmPresent({
         lng,
         akurasi,
         foto: data.image ?? undefined,
+        ...(nonce ? { nonce } : {}),
+        ...(gpsSamples.length > 0 ? { gps_samples: gpsSamples.slice(-10) } : {}),
         ...(gpsAnomali.length > 0 ? { gps_anomali: gpsAnomali } : {}),
       });
       if (res.sukses) {

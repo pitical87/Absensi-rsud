@@ -13,9 +13,9 @@ import {
   FaCircleInfo,
 } from "react-icons/fa6";
 import { useAuth } from "../context/AuthContext";
-import type { ValidatedLocation } from "../utils/GeoLocation";
+import type { GpsSample, ValidatedLocation } from "../utils/GeoLocation";
 import { preloadFaceDetector } from "../utils/FaceDetection";
-import { getAttRecords, getStatus } from "../utils/api/Attendence";
+import { getAbsenSesi, getAttRecords, getStatus } from "../utils/api/Attendence";
 import { getTodayLeave } from "../utils/api/Leave";
 import type { SessionRecord } from "../hooks/useOpenSession";
 import useSessionShift from "../hooks/useSessionShift";
@@ -45,6 +45,7 @@ type PendingData = {
   accuracy: number;
   distance: number;
   capturedAt: number;
+  samples: GpsSample[];
   suspiciousReasons: string[];
   image: string | null;
 };
@@ -56,6 +57,8 @@ type HasilAbsen = {
   status?: string;
   menit?: number;
   bintang?: number;
+  anomali?: boolean;
+  anomali_berat?: boolean;
 };
 
 const steps: string[] = ["Lokasi", "Selfie", "Konfirmasi"];
@@ -83,9 +86,11 @@ export default function PresentPage() {
     accuracy: 0,
     distance: 0,
     capturedAt: 0,
+    samples: [],
     suspiciousReasons: [],
     image: null,
   });
+  const [absenNonce, setAbsenNonce] = useState<string | null>(null);
   const { isDokter } = useAuth();
   const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
 
@@ -163,10 +168,21 @@ export default function PresentPage() {
     }
   }, [bolehAkses, currentStep, isValidType, navigate, stillChecking]);
 
-  // Muat model deteksi wajah di latar belakang sejak Step 0 agar Step 1 instan
+  // Muat model deteksi wajah + ambil nonce sesi absen di latar belakang sejak Step 0
   useEffect(() => {
     if (!stillChecking && bolehAkses) {
       preloadFaceDetector();
+      let aktif = true;
+      getAbsenSesi()
+        .then((res) => {
+          if (aktif && res.sukses && res.nonce) {
+            setAbsenNonce(res.nonce);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        aktif = false;
+      };
     }
   }, [bolehAkses, stillChecking]);
 
@@ -220,6 +236,7 @@ export default function PresentPage() {
                 longitude: loc.lng,
                 accuracy: loc.accuracy,
                 capturedAt: loc.capturedAt,
+                samples: loc.samples,
                 suspiciousReasons: loc.suspiciousReasons,
                 distance,
               }))
@@ -241,6 +258,7 @@ export default function PresentPage() {
           <ConfirmPresent
             setCurrentStep={setCurrentStep}
             onSuccess={(res) => setHasil(res)}
+            nonce={absenNonce}
             data={pendingData}
           />
         )}
@@ -276,6 +294,25 @@ export default function PresentPage() {
                 <FaCircleInfo className="shrink-0 text-blue-600" />
                 <span>
                   Anda pulang lebih awal <strong>{hasil.menit}</strong> menit
+                </span>
+              </div>
+            )}
+            {hasil?.anomali && (
+              <div
+                className={`flex w-full items-start gap-3 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium ${
+                  hasil.anomali_berat
+                    ? "bg-red-50 border border-red-200 text-red-800"
+                    : "bg-amber-50 border border-amber-200 text-amber-800"
+                }`}>
+                <FaTriangleExclamation
+                  className={`shrink-0 mt-0.5 ${
+                    hasil.anomali_berat ? "text-red-600" : "text-amber-600"
+                  }`}
+                />
+                <span>
+                  {hasil.anomali_berat
+                    ? "Lokasi absen Anda terindikasi anomali berat dan telah dicatat sistem. Pastikan Fake GPS nonaktif dan gunakan GPS asli perangkat."
+                    : "Lokasi absen Anda terindikasi anomali lokasi. Pastikan GPS perangkat dalam mode akurasi tinggi."}
                 </span>
               </div>
             )}

@@ -27,6 +27,7 @@ export type ValidatedLocation = {
   accuracy: number;
   capturedAt: number;
   sampleCount: number;
+  samples: GpsSample[];
   maxJumpMeters: number;
   isIdenticalSamples: boolean;
   tamperingReasons: string[];
@@ -393,6 +394,7 @@ export function analyzeGpsSamples(
     accuracy: Math.round(best.accuracy * 100) / 100,
     capturedAt: Date.now(),
     sampleCount: samples.length,
+    samples: samples.slice(0, 10),
     maxJumpMeters: Math.round(maxJumpMeters * 10) / 10,
     isIdenticalSamples,
     tamperingReasons: uniqueTampering,
