@@ -4,7 +4,7 @@ import {
   logout as apiLogout,
 } from "../utils/api/Authentication";
 import { useNavigate } from "react-router";
-import { invalidateSharedQuery } from "../hooks/useSharedQuery";
+import { invalidateDashboardQueries } from "../hooks/useSharedQuery";
 import {
   AuthContext,
   type AuthContextType,
@@ -126,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     await apiLogout();
-    invalidateSharedQuery("status", "riwayat", "jadwal");
+    invalidateDashboardQueries();
     setUser(null);
     setLokasi(null);
     setBawahan([]);

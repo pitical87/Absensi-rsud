@@ -19,8 +19,12 @@ type SessionRecord = {
 };
 type RiwayatRes = { sukses: boolean; riwayat: SessionRecord[] };
 
-export default function useTodaySession(isDokter: boolean) {
-  const { data, loading } = useSharedQuery<RiwayatRes>("riwayat", getAttRecords, { enabled: isDokter });
+export default function useTodaySession(isDokter: boolean, enabled = true) {
+  const { data, loading } = useSharedQuery<RiwayatRes>(
+    "riwayat",
+    getAttRecords,
+    { enabled: isDokter && enabled },
+  );
 
   const sessions = useMemo(() => {
     if (!isDokter) return [] as SessionRecord[];
@@ -31,5 +35,11 @@ export default function useTodaySession(isDokter: boolean) {
   const hasMasuk = isDokter && sessions.length > 0;
   const hasPulang = hasMasuk && latest?.jam_pulang != null;
 
-  return { sessions, hasMasuk, hasPulang, latest, loading };
+  return {
+    sessions,
+    hasMasuk,
+    hasPulang,
+    latest,
+    loading: isDokter && (!enabled || loading),
+  };
 }

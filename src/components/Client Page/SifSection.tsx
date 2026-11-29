@@ -27,7 +27,10 @@ import RekapBulananModal from "./RekapBulananModal";
 import RekapLogbookModal from "./RekapLogbookModal";
 import MappingSimrsModal from "./MappingSimrsModal";
 import { prefetchRoute } from "../../routes/prefetchRoutes";
-import useSharedQuery from "../../hooks/useSharedQuery";
+import useSharedQuery, {
+  getCachedSharedQuery,
+} from "../../hooks/useSharedQuery";
+import type { ApprovalTotals } from "../../utils/api/Dashboard";
 
 interface ShiftInfo {
   id: number;
@@ -41,14 +44,18 @@ type JadwalRes = {
   shift: ShiftInfo | null;
 };
 
-export default function SifSection() {
+export default function SifSection({
+  deferFetch = false,
+}: {
+  deferFetch?: boolean;
+}) {
   const navigate = useNavigate();
   const { user, can, bawahan, atasan, hakAkses, lemburAktif } = useAuth();
   const { data: jadwalRes, loading: loadingJadwalApi } =
-    useSharedQuery<JadwalRes>("jadwal", getJadwal);
+    useSharedQuery<JadwalRes>("jadwal", getJadwal, { enabled: !deferFetch });
   const shift: ShiftInfo | null = jadwalRes?.sukses
     ? jadwalRes.shift
-    : !loadingJadwalApi && user?.shift
+    : !deferFetch && !loadingJadwalApi && user?.shift
       ? {
           id: user.shift.id,
           kategori: user.shift.kategori,
@@ -56,7 +63,7 @@ export default function SifSection() {
           jam_pulang: user.shift.jam_pulang,
         }
       : null;
-  const loading = loadingJadwalApi && !jadwalRes;
+  const loading = (deferFetch || loadingJadwalApi) && !jadwalRes;
   const [totalPending, setTotalPending] = useState(0);
   const [totalLemburPending, setTotalLemburPending] = useState(0);
   const [totalJadwalPending, setTotalJadwalPending] = useState(0);
@@ -90,52 +97,68 @@ export default function SifSection() {
   ].filter(Boolean).length;
 
   useEffect(() => {
-    if (!can("approve.izin")) return;
-    getPendingLeavesCount()
-      .then((res) => {
-        if (res.sukses) {
-          setTotalPending(res.total);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoadingIzin(false));
-  }, [can]);
+    if (deferFetch) return;
 
-  useEffect(() => {
-    if (!can("approve.lembur")) return;
-    getLemburMenungguTotal()
-      .then((res) => {
-        if (res.sukses) {
-          setTotalLemburPending(res.total);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoadingLembur(false));
-  }, [can]);
+    const cachedTotals =
+      getCachedSharedQuery<ApprovalTotals>("approval_totals");
+    if (cachedTotals) {
+      Promise.resolve().then(() => {
+        setTotalPending(cachedTotals.izin ?? 0);
+        setTotalLemburPending(cachedTotals.lembur ?? 0);
+        setTotalJadwalPending(cachedTotals.perubahan_jadwal ?? 0);
+        setTotalLupaAbsenPending(cachedTotals.lupa_absen ?? 0);
+        setLoadingIzin(false);
+        setLoadingLembur(false);
+        setLoadingJadwal(false);
+        setLoadingLupaAbsen(false);
+      });
+      return;
+    }
 
-  useEffect(() => {
-    if (!can("approve.jadwal")) return;
-    getPerubahanJadwalMenungguTotal()
-      .then((res) => {
-        if (res.sukses) {
-          setTotalJadwalPending(res.total);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoadingJadwal(false));
-  }, [can]);
+    if (can("approve.izin")) {
+      getPendingLeavesCount()
+        .then((res) => {
+          if (res.sukses) {
+            setTotalPending(res.total);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingIzin(false));
+    }
 
-  useEffect(() => {
-    if (!can("approve.lupa_absen")) return;
-    getLupaAbsenMenungguTotal()
-      .then((res) => {
-        if (res.sukses) {
-          setTotalLupaAbsenPending(res.total);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoadingLupaAbsen(false));
-  }, [can]);
+    if (can("approve.lembur")) {
+      getLemburMenungguTotal()
+        .then((res) => {
+          if (res.sukses) {
+            setTotalLemburPending(res.total);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingLembur(false));
+    }
+
+    if (can("approve.jadwal")) {
+      getPerubahanJadwalMenungguTotal()
+        .then((res) => {
+          if (res.sukses) {
+            setTotalJadwalPending(res.total);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingJadwal(false));
+    }
+
+    if (can("approve.lupa_absen")) {
+      getLupaAbsenMenungguTotal()
+        .then((res) => {
+          if (res.sukses) {
+            setTotalLupaAbsenPending(res.total);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoadingLupaAbsen(false));
+    }
+  }, [can, deferFetch]);
 
   const getDurasi = () => {
     if (!shift) return "";

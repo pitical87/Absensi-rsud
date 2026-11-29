@@ -53,13 +53,20 @@ type RiwayatRes = { sukses: boolean; riwayat: RecordItem[] };
 
 export default function RecentPresents({
   embedded = false,
+  deferFetch = false,
 }: {
   embedded?: boolean;
+  deferFetch?: boolean;
 }) {
   const { user } = useAuth();
   const isDokter = user?.profesi?.nama.toLocaleLowerCase() == "dokter";
 
-  const { data, loading } = useSharedQuery<RiwayatRes>("riwayat", getAttRecords);
+  const { data, loading: queryLoading } = useSharedQuery<RiwayatRes>(
+    "riwayat",
+    getAttRecords,
+    { enabled: !deferFetch },
+  );
+  const loading = deferFetch || queryLoading;
 
   const rows = useMemo(() => getRows(data?.riwayat ?? [], isDokter), [data, isDokter]);
 

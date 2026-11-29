@@ -18,11 +18,16 @@ export type SessionRecord = {
 
 type RiwayatRes = { sukses: boolean; riwayat: SessionRecord[] };
 
-export default function useOpenSession() {
-  const { data, loading } = useSharedQuery<RiwayatRes>("riwayat", getAttRecords);
+export default function useOpenSession(enabled = true) {
+  const { data, loading } = useSharedQuery<RiwayatRes>(
+    "riwayat",
+    getAttRecords,
+    { enabled },
+  );
   const records = data?.riwayat ?? [];
   const openSession = records.find((r) => r.jam_pulang == null) ?? null;
-  const ready = !loading && Boolean(data?.sukses);
+  const effectiveLoading = !enabled || loading;
+  const ready = !effectiveLoading && Boolean(data?.sukses);
 
-  return { records, openSession, loading, ready };
+  return { records, openSession, loading: effectiveLoading, ready };
 }

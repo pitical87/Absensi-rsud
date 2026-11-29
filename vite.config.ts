@@ -26,12 +26,12 @@ export default defineConfig(({ mode }) => {
             if (id.includes("react-dom") || id.includes("/react/")) return "react";
             if (id.includes("react-router")) return "react-router";
             if (id.includes("axios")) return "axios";
-            if (id.includes("react-hook-form")) return "react-hook-form";
-            if (id.includes("leaflet")) return "leaflet";
-            if (id.includes("@mediapipe/tasks-vision")) return "mediapipe";
             if (id.includes("react-hot-toast")) return "toast";
             if (id.includes("react-icons")) return "icons";
-            return "vendor";
+            // Biarkan library berat khusus route lazy (@mediapipe/tasks-vision,
+            // leaflet, react-hook-form) dipecah otomatis oleh bundler agar tidak
+            // ikut ter-preload di halaman awal/login.
+            return undefined;
           },
         },
       },

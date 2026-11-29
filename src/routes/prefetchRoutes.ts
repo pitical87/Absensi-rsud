@@ -28,6 +28,24 @@ export function prefetchRoute(key: RouteKey): void {
   });
 }
 
+type NetworkInformationLike = {
+  saveData?: boolean;
+  effectiveType?: string;
+};
+
+function isSlowOrMeteredConnection(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const conn = (navigator as Navigator & { connection?: NetworkInformationLike })
+    .connection;
+  if (!conn) return false;
+  if (conn.saveData) return true;
+  return (
+    conn.effectiveType === "slow-2g" ||
+    conn.effectiveType === "2g" ||
+    conn.effectiveType === "3g"
+  );
+}
+
 export function prefetchMainMenus(options: {
   lemburAktif: boolean;
   canKelolaJadwal: boolean;
@@ -36,7 +54,15 @@ export function prefetchMainMenus(options: {
   canApproveJadwal: boolean;
   canApproveLupaAbsen?: boolean;
 }): () => void {
-  const keys: RouteKey[] = ["izin", "ubahJadwal", "logbook", "present", "profile"];
+  // Di jaringan lambat / hemat data, hindari prefetch otomatis agar tidak
+  // berebut bandwidth dengan API; prefetch tetap jalan saat tombol disentuh/hover.
+  if (isSlowOrMeteredConnection()) {
+    return () => {};
+  }
+
+  // Jangan eager-prefetch "present" (membawa Leaflet + MediaPipe); cukup saat
+  // pengguna menyentuh/hover tombol Absen agar koneksi awal tetap ringan.
+  const keys: RouteKey[] = ["izin", "ubahJadwal", "logbook", "profile"];
   if (options.lemburAktif) keys.push("lembur");
   if (options.canKelolaJadwal) keys.push("kelolaJadwal");
   if (options.canApproveIzin) keys.push("persetujuan");
@@ -46,17 +72,45 @@ export function prefetchMainMenus(options: {
   if (options.canApproveJadwal) keys.push("persetujuanJadwal");
   if (options.canApproveLupaAbsen) keys.push("persetujuanLupaAbsen");
 
-  const run = () => {
+  let cancelled = false;
+  let idleId: number | null = null;
+
+  // Muat chunk satu per satu setelah dashboard selesai (delay 3 detik)
+  // agar tidak menyumbat 6 koneksi paralel HTTP/1.1.
+  const runSequential = async () => {
     for (const key of keys) {
-      prefetchRoute(key);
+      if (cancelled) return;
+      if (!prefetched.has(key)) {
+        prefetched.add(key);
+        try {
+          await routeLoaders[key]();
+        } catch {
+          prefetched.delete(key);
+        }
+      }
     }
   };
 
-  if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-    const id = window.requestIdleCallback(run, { timeout: 1500 });
-    return () => window.cancelIdleCallback(id);
-  }
+  const timer = setTimeout(() => {
+    if (cancelled) return;
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(() => {
+        void runSequential();
+      }, { timeout: 2500 });
+    } else {
+      void runSequential();
+    }
+  }, 3000);
 
-  const timer = setTimeout(run, 800);
-  return () => clearTimeout(timer);
+  return () => {
+    cancelled = true;
+    clearTimeout(timer);
+    if (
+      idleId !== null &&
+      typeof window !== "undefined" &&
+      "cancelIdleCallback" in window
+    ) {
+      window.cancelIdleCallback(idleId);
+    }
+  };
 }

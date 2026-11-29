@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { FaRegStar, FaStar } from "react-icons/fa6";
 import { getStatistic, getStatus } from "../../utils/api/Attendence";
 import { FaStarHalfAlt } from "react-icons/fa";
@@ -40,12 +39,14 @@ function Bintang({ nilai }: { nilai: number }) {
 
 export function BintangKetepatanCard({
   className = "mt-3",
+  deferFetch = false,
 }: {
   className?: string;
+  deferFetch?: boolean;
 }) {
   const { isDokter } = useAuth();
   const { data: statusRes } = useSharedQuery<StatusRes>("status", getStatus, {
-    enabled: !isDokter,
+    enabled: !isDokter && !deferFetch,
   });
 
   if (isDokter) return null;
@@ -218,23 +219,22 @@ function GrafikRingkasan({
   );
 }
 
+type StatisticRes = Statistic & { sukses: boolean };
+
 export default function PresentStatistic({
   embedded = false,
+  deferFetch = false,
 }: {
   embedded?: boolean;
+  deferFetch?: boolean;
 }) {
-  const [stat, setStat] = useState<Statistic | null>(null);
-  const [loading, setLoading] = useState(true);
   const { isDokter } = useAuth();
-
-  useEffect(() => {
-    getStatistic()
-      .then((res) => {
-        if (res.sukses) setStat(res);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: statRes, loading: queryLoading } =
+    useSharedQuery<StatisticRes>("statistik", getStatistic, {
+      enabled: !deferFetch,
+    });
+  const stat = statRes?.sukses ? statRes : null;
+  const loading = deferFetch || queryLoading;
 
   return (
     <>

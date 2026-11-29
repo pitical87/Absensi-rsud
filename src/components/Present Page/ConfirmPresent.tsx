@@ -13,7 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { absen } from "../../utils/api/Attendence";
 import { useAuth } from "../../context/AuthContext";
-import { invalidateSharedQuery } from "../../hooks/useSharedQuery";
+import { invalidateDashboardQueries } from "../../hooks/useSharedQuery";
 import toast from "react-hot-toast";
 import Spinner from "../Spinner";
 import { HiOutlineChevronDown } from "react-icons/hi";
@@ -192,7 +192,7 @@ export default function ConfirmPresent({
         } catch {
           // Abaikan jika browser membatasi localStorage (mode privat / WebView)
         }
-        invalidateSharedQuery("status", "riwayat");
+        invalidateDashboardQueries();
         onSuccess?.(res);
         setCurrentStep(3);
         redirectTimerRef.current = setTimeout(

@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { FaTrophy } from "react-icons/fa6";
 import { IoIosStats } from "react-icons/io";
 import { MdWorkHistory } from "react-icons/md";
+import { getDashboard, type DashboardResponse } from "../utils/api/Dashboard";
 import { getJadwal, getStatus } from "../utils/api/Attendence";
 import { getTodayLeave } from "../utils/api/Leave";
 import { cekLupaAbsen } from "../utils/api/LupaAbsen";
@@ -21,7 +22,10 @@ import LogBookSection from "../components/Client Page/LogBookSection";
 import { useAuth } from "../context/AuthContext";
 import useTodaySession from "../hooks/useTodaySession";
 import useOpenSession from "../hooks/useOpenSession";
-import useSharedQuery from "../hooks/useSharedQuery";
+import useSharedQuery, {
+  getCachedSharedQuery,
+  seedSharedQuery,
+} from "../hooks/useSharedQuery";
 import useSessionShift from "../hooks/useSessionShift";
 import {
   GetTodayKey,
@@ -46,17 +50,52 @@ type JadwalRes = {
   } | null;
 };
 
+type IzinTodayRes = {
+  sukses: boolean;
+  hasLeave: boolean;
+  izin: null;
+};
+
 export default function ClientPage() {
-  const [hasLeave, setHasLeave] = useState(false);
-  const [todayLeave, setTodayLeave] = useState(null);
-  const [loadingLeave, setLoadingLeave] = useState(true);
-  const [leaveReady, setLeaveReady] = useState(false);
-  const [lupaAbsenInfo, setLupaAbsenInfo] =
-    useState<CekLupaAbsenResponse | null>(null);
+  const [dashboardSettled, setDashboardSettled] = useState(() =>
+    Boolean(getCachedSharedQuery<DashboardResponse>("dashboard")),
+  );
   const [activeBottomTab, setActiveBottomTab] = useState<
     "statistik" | "riwayat" | "teladan"
   >("statistik");
   const { isDokter, can, lemburAktif } = useAuth();
+
+  // Muat seluruh ringkasan dashboard dalam 1 request agregat agar menghemat
+  // round-trip jaringan; otomatis fallback ke endpoint individual bila gagal.
+  useEffect(() => {
+    if (dashboardSettled) return;
+    let aktif = true;
+    getDashboard()
+      .then((res) => {
+        if (!aktif) return;
+        if (res?.sukses) {
+          seedSharedQuery("dashboard", res);
+          if (res.status) seedSharedQuery("status", res.status);
+          if (res.jadwal) seedSharedQuery("jadwal", res.jadwal);
+          if (res.riwayat) seedSharedQuery("riwayat", res.riwayat);
+          if (res.izin_today) seedSharedQuery("izin_today", res.izin_today);
+          if (res.lupa_absen) seedSharedQuery("lupa_absen_cek", res.lupa_absen);
+          if (res.statistik) seedSharedQuery("statistik", res.statistik);
+          if (res.approval_totals) {
+            seedSharedQuery("approval_totals", res.approval_totals);
+          }
+        }
+      })
+      .catch(() => {
+        // Fallback otomatis ke endpoint individual setelah settled
+      })
+      .finally(() => {
+        if (aktif) setDashboardSettled(true);
+      });
+    return () => {
+      aktif = false;
+    };
+  }, [dashboardSettled]);
 
   const canKelolaJadwal = can("jadwal.kelola");
   const canApproveIzin = can("approve.izin");
@@ -83,12 +122,12 @@ export default function ClientPage() {
     canApproveLupaAbsen,
   ]);
 
-  const todaySession = useTodaySession(isDokter);
+  const todaySession = useTodaySession(isDokter, dashboardSettled);
   const {
     openSession,
     loading: loadingOpenSession,
     ready: openSessionReady,
-  } = useOpenSession();
+  } = useOpenSession(dashboardSettled);
 
   // Sesi lintas hari (tanggal sesi < hari ini) -> resolve shift pada tanggal sesi,
   // bukan user.shift (yang mengikuti tanggal hari ini).
@@ -109,48 +148,31 @@ export default function ClientPage() {
     isShiftLintasHari(sessionShift);
   const openSesiBerlaku = openSession && !sesiTerlupakan ? openSession : null;
 
-  useEffect(() => {
-    let aktif = true;
-    getTodayLeave()
-      .then((res) => {
-        if (!aktif) return;
-        if (res?.sukses) {
-          setHasLeave(Boolean(res.hasLeave));
-          setTodayLeave(res.izin ?? null);
-          setLeaveReady(true);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (aktif) setLoadingLeave(false);
-      });
-    cekLupaAbsen()
-      .then((res) => {
-        if (!aktif) return;
-        if (res.sukses) {
-          setLupaAbsenInfo(res);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      aktif = false;
-    };
-  }, []);
+  const { data: leaveRes, loading: loadingLeaveQuery } =
+    useSharedQuery<IzinTodayRes>("izin_today", getTodayLeave, {
+      enabled: dashboardSettled,
+    });
+  const { data: lupaAbsenInfo } = useSharedQuery<CekLupaAbsenResponse>(
+    "lupa_absen_cek",
+    cekLupaAbsen,
+    { enabled: dashboardSettled },
+  );
 
-  const { data: statusRes, loading: loadingStatus } = useSharedQuery<StatusRes>(
-    "status",
-    getStatus,
-    {
-      enabled: !isDokter,
-    },
-  );
-  const { data: jadwalRes, loading: loadingJadwal } = useSharedQuery<JadwalRes>(
-    "jadwal",
-    getJadwal,
-    {
-      enabled: !isDokter,
-    },
-  );
+  const hasLeave = Boolean(leaveRes?.sukses && leaveRes.hasLeave);
+  const todayLeave = leaveRes?.sukses ? (leaveRes.izin ?? null) : null;
+  const loadingLeave = !dashboardSettled || loadingLeaveQuery;
+  const leaveReady = !loadingLeave && Boolean(leaveRes?.sukses);
+
+  const { data: statusRes, loading: loadingStatusQuery } =
+    useSharedQuery<StatusRes>("status", getStatus, {
+      enabled: !isDokter && dashboardSettled,
+    });
+  const { data: jadwalRes, loading: loadingJadwalQuery } =
+    useSharedQuery<JadwalRes>("jadwal", getJadwal, {
+      enabled: !isDokter && dashboardSettled,
+    });
+  const loadingStatus = !isDokter && (!dashboardSettled || loadingStatusQuery);
+  const loadingJadwal = !isDokter && (!dashboardSettled || loadingJadwalQuery);
 
   const loadingToday = isDokter ? todaySession.loading : loadingStatus;
   const loadingAbsensi =
@@ -250,10 +272,13 @@ export default function ClientPage() {
         noSchedule={noSchedule && !openSesiBerlaku && !hasMasuk}
       />
       {/* sif & absensi section */}
-      <SifSection />
+      <SifSection deferFetch={!dashboardSettled} />
       {/* Tab Statistik, Riwayat & Pegawai Teladan */}
       <section className="px-4 sm:px-6 pt-2 pb-6 w-full">
-        <BintangKetepatanCard className="mb-3" />
+        <BintangKetepatanCard
+          className="mb-3"
+          deferFetch={!dashboardSettled}
+        />
         <div
           role="tablist"
           aria-label="Statistik, Riwayat, dan Pegawai Teladan"
@@ -300,9 +325,9 @@ export default function ClientPage() {
         </div>
 
         {activeBottomTab === "statistik" ? (
-          <PresentStatistic embedded />
+          <PresentStatistic embedded deferFetch={!dashboardSettled} />
         ) : activeBottomTab === "riwayat" ? (
-          <RecentPresents embedded />
+          <RecentPresents embedded deferFetch={!dashboardSettled} />
         ) : (
           <PegawaiTeladan embedded />
         )}
