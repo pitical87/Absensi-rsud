@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { FaTrophy } from "react-icons/fa6";
 import { IoIosStats } from "react-icons/io";
 import { MdWorkHistory } from "react-icons/md";
-import { getStatus } from "../utils/api/Attendence";
+import { getJadwal, getStatus } from "../utils/api/Attendence";
 import { getTodayLeave } from "../utils/api/Leave";
 import { cekLupaAbsen } from "../utils/api/LupaAbsen";
 import type { CekLupaAbsenResponse } from "../types/LupaAbsenType";
@@ -36,9 +36,21 @@ type StatusRes = {
   absen_pulang: { waktu: string } | null;
 };
 
+type JadwalRes = {
+  sukses: boolean;
+  shift: {
+    id: number;
+    kategori: string;
+    jam_masuk: string;
+    jam_pulang: string;
+  } | null;
+};
+
 export default function ClientPage() {
   const [hasLeave, setHasLeave] = useState(false);
   const [todayLeave, setTodayLeave] = useState(null);
+  const [loadingLeave, setLoadingLeave] = useState(true);
+  const [leaveReady, setLeaveReady] = useState(false);
   const [lupaAbsenInfo, setLupaAbsenInfo] =
     useState<CekLupaAbsenResponse | null>(null);
   const [activeBottomTab, setActiveBottomTab] = useState<
@@ -72,7 +84,11 @@ export default function ClientPage() {
   ]);
 
   const todaySession = useTodaySession(isDokter);
-  const { openSession } = useOpenSession();
+  const {
+    openSession,
+    loading: loadingOpenSession,
+    ready: openSessionReady,
+  } = useOpenSession();
 
   // Sesi lintas hari (tanggal sesi < hari ini) -> resolve shift pada tanggal sesi,
   // bukan user.shift (yang mengikuti tanggal hari ini).
@@ -95,11 +111,19 @@ export default function ClientPage() {
 
   useEffect(() => {
     let aktif = true;
-    getTodayLeave().then((res) => {
-      if (!aktif) return;
-      setHasLeave(res.hasLeave);
-      setTodayLeave(res.izin);
-    });
+    getTodayLeave()
+      .then((res) => {
+        if (!aktif) return;
+        if (res?.sukses) {
+          setHasLeave(Boolean(res.hasLeave));
+          setTodayLeave(res.izin ?? null);
+          setLeaveReady(true);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (aktif) setLoadingLeave(false);
+      });
     cekLupaAbsen()
       .then((res) => {
         if (!aktif) return;
@@ -113,11 +137,42 @@ export default function ClientPage() {
     };
   }, []);
 
-  const { data: statusRes } = useSharedQuery<StatusRes>("status", getStatus, {
-    enabled: !isDokter,
-  });
+  const { data: statusRes, loading: loadingStatus } = useSharedQuery<StatusRes>(
+    "status",
+    getStatus,
+    {
+      enabled: !isDokter,
+    },
+  );
+  const { data: jadwalRes, loading: loadingJadwal } = useSharedQuery<JadwalRes>(
+    "jadwal",
+    getJadwal,
+    {
+      enabled: !isDokter,
+    },
+  );
 
-  const loadingToday = isDokter ? false : !statusRes?.sukses;
+  const loadingToday = isDokter ? todaySession.loading : loadingStatus;
+  const loadingAbsensi =
+    loadingOpenSession ||
+    loadingLeave ||
+    (isDokter
+      ? todaySession.loading
+      : loadingStatus || loadingJadwal || (crossDay && loadingSessionShift));
+
+  const statusReady = isDokter ? true : Boolean(statusRes?.sukses);
+  const jadwalReady = isDokter ? true : Boolean(jadwalRes?.sukses);
+  const sessionShiftReady = isDokter || !crossDay || !loadingSessionShift;
+  const absensiReady =
+    !loadingAbsensi &&
+    openSessionReady &&
+    leaveReady &&
+    statusReady &&
+    jadwalReady &&
+    sessionShiftReady;
+
+  const hasSchedule = isDokter ? true : Boolean(jadwalRes?.shift);
+  const noSchedule = absensiReady && !isDokter && !hasSchedule;
   const hasMasukNonDokter = !!statusRes?.absen_masuk;
   const hasPulangNonDokter = !!statusRes?.absen_pulang;
   const masukNonDokter = statusRes?.absen_masuk ?? null;
@@ -173,7 +228,9 @@ export default function ClientPage() {
         }
         sesiTerlupakan={sesiTerlupakan}
         lintasHari={sesiLintasHari}
-        loading={loadingToday}
+        loading={loadingAbsensi}
+        ready={absensiReady}
+        hasSchedule={hasSchedule}
         showLupaAbsen={lupaAbsenInfo?.tampil_tombol ?? false}
         jumlahAlpa={lupaAbsenInfo?.total_alpa ?? 0}
       />
@@ -190,6 +247,7 @@ export default function ClientPage() {
         hasMasuk={hasMasuk}
         hasPulang={hasPulang}
         hasLeave={hasLeave}
+        noSchedule={noSchedule && !openSesiBerlaku && !hasMasuk}
       />
       {/* sif & absensi section */}
       <SifSection />

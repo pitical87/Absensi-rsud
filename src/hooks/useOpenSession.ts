@@ -22,6 +22,7 @@ export default function useOpenSession() {
   const { data, loading } = useSharedQuery<RiwayatRes>("riwayat", getAttRecords);
   const records = data?.riwayat ?? [];
   const openSession = records.find((r) => r.jam_pulang == null) ?? null;
+  const ready = !loading && Boolean(data?.sukses);
 
-  return { records, openSession, loading };
+  return { records, openSession, loading, ready };
 }

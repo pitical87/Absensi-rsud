@@ -1,10 +1,18 @@
 import { CiLock, CiLogin, CiLogout } from "react-icons/ci";
-import { FaCalendarCheck } from "react-icons/fa6";
+import { FaCalendarCheck, FaCalendarXmark } from "react-icons/fa6";
 import { HiOutlineExclamationCircle } from "react-icons/hi";
 import { IoDocumentTextOutline, IoMoonOutline } from "react-icons/io5";
+import { LuInfo } from "react-icons/lu";
 import { useNavigate } from "react-router";
-import Skeleton from "../Skeleton";
 import { prefetchRoute } from "../../routes/prefetchRoutes";
+
+function getYesterdayKey(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const bulan = String(d.getMonth() + 1).padStart(2, "0");
+  const tanggal = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${bulan}-${tanggal}`;
+}
 
 type props = {
   hasMasuk: boolean;
@@ -21,6 +29,8 @@ type props = {
   sesiTerlupakan?: boolean;
   lintasHari?: boolean;
   loading?: boolean;
+  ready?: boolean;
+  hasSchedule?: boolean;
   showLupaAbsen?: boolean;
   jumlahAlpa?: number;
 };
@@ -34,25 +44,107 @@ export default function Absensi({
   openSession,
   sesiTerlupakan,
   lintasHari,
-  loading,
+  loading = false,
+  ready = false,
+  hasSchedule = false,
   showLupaAbsen,
   jumlahAlpa = 0,
 }: props) {
   const navigate = useNavigate();
   const adaSesiTerbuka = !!openSession;
-  const pulangTerpilih = adaSesiTerbuka;
-  const masukDisabled =
-    hasLeave || (adaSesiTerbuka && !sesiTerlupakan) || (!isDokter && hasMasuk);
-  const pulangDisabled = hasLeave || !pulangTerpilih || sesiTerlupakan;
+  const adaSesiAktif = adaSesiTerbuka && !sesiTerlupakan;
+  const tidakAdaJadwal = ready && !loading && !isDokter && !hasSchedule;
+  const tampilInfoTanpaJadwal =
+    tidakAdaJadwal && !hasLeave && !adaSesiAktif && !hasMasuk;
+
+  // Default disabled: tombol hanya aktif setelah seluruh pengecekan selesai & memenuhi syarat
+  const canMasuk =
+    ready &&
+    !loading &&
+    !hasLeave &&
+    !adaSesiAktif &&
+    (isDokter || (hasSchedule && !hasMasuk));
+  const canPulang = ready && !loading && !hasLeave && adaSesiAktif;
+
+  const masukDisabled = !canMasuk;
+  const pulangDisabled = !canPulang;
+
+  const tampilLeaveBanner = ready && hasLeave && !!todayLeave;
+  const tampilInfoBar =
+    (!tampilInfoTanpaJadwal || !!sesiTerlupakan) && !tampilLeaveBanner;
+
+  const pesanLupaPulang =
+    openSession && openSession.tanggal !== getYesterdayKey() && openSession.tanggal_label
+      ? `Pada ${openSession.tanggal_label} Anda belum absen pulang, Anda akan otomatis absen pulang saat absen masuk.`
+      : "Kemarin Anda belum absen pulang, Anda akan otomatis absen pulang saat absen masuk.";
+
+  const infoBarText = loading
+    ? "Memeriksa jadwal & status absensi..."
+    : !ready
+      ? "Status absensi gagal dimuat. Muat ulang halaman."
+      : hasLeave
+        ? "Anda sedang izin/cuti hari ini."
+        : sesiTerlupakan
+          ? pesanLupaPulang
+          : adaSesiAktif
+            ? "Silakan absen pulang."
+            : isDokter
+              ? hasPulang
+                ? "Silakan klik absen masuk untuk sesi berikutnya."
+                : "Silakan klik absen masuk."
+              : hasMasuk
+                ? "Absensi hari ini sudah lengkap."
+                : "Silakan klik absen masuk.";
+
+  const infoBarLocked = loading || !ready || hasLeave || sesiTerlupakan || (!canMasuk && !canPulang);
+
+  const masukSubtitle = loading
+    ? "Memeriksa jadwal..."
+    : !ready
+      ? "Status belum tersedia"
+      : hasLeave
+        ? "Sedang izin/cuti"
+        : adaSesiAktif
+          ? isDokter
+            ? "Selesaikan sesi berjalan dulu"
+            : "Selesaikan shift berjalan dulu"
+          : tidakAdaJadwal
+            ? "Tidak ada jadwal hari ini"
+            : isDokter
+              ? hasPulang
+                ? "Absen sesi berikutnya"
+                : "Untuk absen Masuk"
+              : hasMasuk
+                ? "Sudah Masuk"
+                : "Untuk absen Masuk";
+
+  const pulangSubtitle = loading
+    ? "Memeriksa jadwal..."
+    : !ready
+      ? "Status belum tersedia"
+      : hasLeave
+        ? "Sedang izin/cuti"
+        : sesiTerlupakan
+          ? tidakAdaJadwal
+            ? "Ditutup otomatis di jadwal berikutnya"
+            : "Akan ditutup otomatis saat absen masuk"
+          : adaSesiAktif
+            ? isDokter
+              ? "Selesaikan sesi berjalan"
+              : `Pulang shift ${openSession.tanggal_label}`
+            : tidakAdaJadwal
+              ? "Tidak ada jadwal hari ini"
+              : "Absen masuk dulu";
+
   return (
     <>
       <section className="flex flex-col items-center px-4 sm:px-6 py-2 gap-2">
         <h1 className="flex items-center gap-3 text-lg w-full font-bold">
           <FaCalendarCheck /> Absensi Hari Ini
         </h1>
-        {hasLeave && todayLeave && (
+        {ready && hasLeave && todayLeave && (
           <div className="w-full rounded-xl bg-yellow-50 border border-yellow-200 p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600 text-lg">
+            <div className="w-10 h-10 shrink-0 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600 text-lg">
               <IoDocumentTextOutline />
             </div>
             <div className="flex flex-col">
@@ -67,19 +159,39 @@ export default function Absensi({
             </div>
           </div>
         )}
-        <div
-          className="bg-white border border-gray-300 flex font-semibold
-            items-center gap-2 w-full rounded-xl p-3 text-blue-500 text-xs">
-          <CiLock className="text-sm font-semibold" />
-          <span>
-            {isDokter
-              ? "Dokter dapat absen masuk & pulang beberapa kali dalam sehari."
-              : sesiTerlupakan
-                ? "Shift sebelumnya belum ditutup — akan ditutup otomatis saat absen masuk (bintang pulang 1)."
-                : "Absen pulang hanya tersedia sesudah absen masuk."}
-          </span>
-        </div>
-        {lintasHari && (
+        {tampilInfoTanpaJadwal && (
+          <div
+            role="status"
+            className="w-full rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-center gap-3">
+            <div className="w-9 h-9 shrink-0 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 text-base">
+              <FaCalendarXmark />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="font-semibold text-amber-900 text-sm">
+                Tidak ada jadwal hari ini
+              </span>
+              <span className="text-xs text-amber-700 leading-snug">
+                Hubungi atasan langsung jika seharusnya Anda terjadwal masuk.
+              </span>
+            </div>
+          </div>
+        )}
+        {tampilInfoBar && (
+          <div
+            className={`bg-white border flex font-semibold items-center gap-2 w-full rounded-xl p-3 text-xs ${
+              !loading && !ready
+                ? "border-red-200 text-red-600"
+                : "border-gray-300 text-blue-500"
+            }`}>
+            {infoBarLocked ? (
+              <CiLock className="text-sm font-semibold shrink-0" />
+            ) : (
+              <LuInfo className="text-sm font-semibold shrink-0" />
+            )}
+            <span>{infoBarText}</span>
+          </div>
+        )}
+        {ready && !loading && lintasHari && (
           <div
             className="w-full rounded-xl bg-indigo-50 border border-indigo-200 p-3
               flex items-center gap-3 text-indigo-700">
@@ -93,156 +205,121 @@ export default function Absensi({
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between gap-3 sm:gap-5 w-full">
-          {loading ? (
-            <>
-              <div className="w-full rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
-                <Skeleton className="h-8 w-8" />
-                <Skeleton className="mt-2 h-4 w-24" />
-                <Skeleton className="mt-1 h-3 w-32" />
-              </div>
-              <div className="w-full rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
-                <Skeleton className="h-8 w-8" />
-                <Skeleton className="mt-2 h-4 w-24" />
-                <Skeleton className="mt-1 h-3 w-32" />
-              </div>
-            </>
-          ) : (
-            <>
-              <button
-                disabled={masukDisabled}
-                onClick={() =>
-                  navigate("/present/masuk", {
-                    state: { sesiTerlupakan: sesiTerlupakan ?? false },
-                  })
-                }
+        <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-5 w-full">
+          <button
+            type="button"
+            disabled={masukDisabled}
+            onClick={() =>
+              navigate("/present/masuk", {
+                state: { sesiTerlupakan: sesiTerlupakan ?? false },
+              })
+            }
+            className="
+            group min-w-0 w-full rounded-xl border border-blue-200 bg-white p-3 sm:p-4
+            transition-colors duration-200 cursor-pointer
+            hover:bg-blue-100 hover:border-blue-400
+            disabled:opacity-50 disabled:hover:bg-white disabled:hover:border-blue-200
+            disabled:cursor-not-allowed
+          ">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <span
                 className="
-                group min-w-0 w-full rounded-xl border border-blue-200 bg-white p-3 sm:p-4
-                transition-colors duration-200 cursor-pointer
-                hover:bg-blue-100 hover:border-blue-400
-                disabled:opacity-50 disabled:hover:bg-white disabled:hover:border-blue-200
-                disabled:cursor-not-allowed
+              flex h-8 w-8 shrink-0 items-center justify-center rounded-lg
+              bg-blue-100 transition-colors duration-200
+              group-hover:bg-blue-600
+              group-disabled:bg-blue-100
+            ">
+                <CiLogin
+                  className="
+                  text-xl text-blue-600
+                  transition-colors duration-200
+                  group-hover:text-white
+                  group-disabled:text-blue-600
+                "
+                />
+              </span>
+
+              <div className="flex min-w-0 flex-1 flex-col text-left">
+                <span
+                  className="
+                font-medium text-gray-800
+                transition-colors duration-200
+                group-hover:text-blue-700
+                group-disabled:text-gray-800
               ">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <span
-                    className="
-                  flex h-8 w-8 shrink-0 items-center justify-center rounded-lg
-                  bg-blue-100 transition-colors duration-200
-                  group-hover:bg-blue-600
-                  group-disabled:bg-blue-100
-                ">
-                    <CiLogin
-                      className="
-                      text-xl text-blue-600
-                      transition-colors duration-200
-                      group-hover:text-white
-                      group-disabled:text-blue-600
-                    "
-                    />
-                  </span>
+                  Absen Masuk
+                </span>
 
-                  <div className="flex min-w-0 flex-1 flex-col text-left">
-                    <span
-                      className="
-                    font-medium text-gray-800
-                    transition-colors duration-200
-                    group-hover:text-blue-700
-                    group-disabled:text-gray-800
-                  ">
-                      Absen Masuk
-                    </span>
-
-                    <span
-                      className="
-                    text-xs text-gray-500 leading-snug
-                    transition-colors duration-200
-                    group-hover:text-gray-600
-                    group-disabled:text-gray-500
-                  ">
-                      {hasLeave
-                        ? "Sedang izin/cuti"
-                        : adaSesiTerbuka && !sesiTerlupakan
-                          ? isDokter
-                            ? "Selesaikan sesi berjalan dulu"
-                            : "Selesaikan shift berjalan dulu"
-                          : isDokter
-                            ? hasPulang
-                              ? "Absen sesi berikutnya"
-                              : "Untuk absen Masuk"
-                            : hasMasuk
-                              ? "Sudah Masuk"
-                              : "Untuk absen Masuk"}
-                    </span>
-                  </div>
-                </div>
-              </button>
-              <button
-                disabled={pulangDisabled}
-                onClick={() =>
-                  navigate("/present/pulang", {
-                    state: {
-                      tanggal: adaSesiTerbuka ? openSession.tanggal : undefined,
-                    },
-                  })
-                }
+                <span
+                  className="
+                text-xs text-gray-500 leading-snug
+                transition-colors duration-200
+                group-hover:text-gray-600
+                group-disabled:text-gray-500
+              ">
+                  {masukSubtitle}
+                </span>
+              </div>
+            </div>
+          </button>
+          <button
+            type="button"
+            disabled={pulangDisabled}
+            onClick={() =>
+              navigate("/present/pulang", {
+                state: {
+                  tanggal: adaSesiTerbuka ? openSession.tanggal : undefined,
+                },
+              })
+            }
+            className="
+            group min-w-0 w-full rounded-xl border border-blue-200 bg-white p-3 sm:p-4
+            transition-colors duration-200 cursor-pointer
+            hover:bg-blue-100 hover:border-blue-400
+            disabled:opacity-50 disabled:hover:bg-white disabled:hover:border-blue-200
+            disabled:cursor-not-allowed
+          ">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <span
                 className="
-                group min-w-0 w-full rounded-xl border border-blue-200 bg-white p-3 sm:p-4
-                transition-colors duration-200 cursor-pointer
-                hover:bg-blue-100 hover:border-blue-400
-                disabled:opacity-50 disabled:hover:bg-white disabled:hover:border-blue-200
-                disabled:cursor-not-allowed
+              flex h-8 w-8 shrink-0 items-center justify-center rounded-lg
+              bg-blue-100 transition-colors duration-200
+              group-hover:bg-blue-600
+              group-disabled:bg-blue-100
+            ">
+                <CiLogout
+                  className="
+                  text-xl text-blue-600
+                  transition-colors duration-200
+                  group-hover:text-white
+                  group-disabled:text-blue-600
+                "
+                />
+              </span>
+
+              <div className="flex min-w-0 flex-1 flex-col text-left">
+                <span
+                  className="
+                font-medium text-gray-800
+                transition-colors duration-200
+                group-hover:text-blue-700
+                group-disabled:text-gray-800
               ">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <span
-                    className="
-                  flex h-8 w-8 shrink-0 items-center justify-center rounded-lg
-                  bg-blue-100 transition-colors duration-200
-                  group-hover:bg-blue-600
-                  group-disabled:bg-blue-100
-                ">
-                    <CiLogout
-                      className="
-                      text-xl text-blue-600
-                      transition-colors duration-200
-                      group-hover:text-white
-                      group-disabled:text-blue-600
-                    "
-                    />
-                  </span>
+                  Absen Pulang
+                </span>
 
-                  <div className="flex min-w-0 flex-1 flex-col text-left">
-                    <span
-                      className="
-                    font-medium text-gray-800
-                    transition-colors duration-200
-                    group-hover:text-blue-700
-                    group-disabled:text-gray-800
-                  ">
-                      Absen Pulang
-                    </span>
-
-                    <span
-                      className="
-                    text-xs text-gray-500 leading-snug
-                    transition-colors duration-200
-                    group-hover:text-gray-600
-                    group-disabled:text-gray-500
-                  ">
-                      {hasLeave
-                        ? "Sedang izin/cuti"
-                        : sesiTerlupakan
-                          ? "Akan ditutup otomatis saat absen masuk"
-                          : adaSesiTerbuka
-                            ? isDokter
-                              ? "Selesaikan sesi berjalan"
-                              : `Pulang shift ${openSession.tanggal_label}`
-                            : "Absen masuk dulu"}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            </>
-          )}
+                <span
+                  className="
+                text-xs text-gray-500 leading-snug
+                transition-colors duration-200
+                group-hover:text-gray-600
+                group-disabled:text-gray-500
+              ">
+                  {pulangSubtitle}
+                </span>
+              </div>
+            </div>
+          </button>
         </div>
         {!loading && showLupaAbsen && (
           <button

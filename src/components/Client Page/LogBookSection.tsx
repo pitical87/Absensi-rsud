@@ -7,9 +7,15 @@ type props = {
   hasMasuk: boolean;
   hasPulang: boolean;
   hasLeave: boolean;
+  noSchedule?: boolean;
 };
 
-export default function LogBookSection({ hasMasuk, hasPulang, hasLeave }: props) {
+export default function LogBookSection({
+  hasMasuk,
+  hasPulang,
+  hasLeave,
+  noSchedule = false,
+}: props) {
   const navigate = useNavigate();
   const aktif = hasMasuk && !hasPulang && !hasLeave;
   return (
@@ -60,6 +66,8 @@ export default function LogBookSection({ hasMasuk, hasPulang, hasLeave }: props)
               "Sedang izin/cuti hari ini."
             ) : hasPulang ? (
               "Anda sudah absen pulang hari ini."
+            ) : noSchedule ? (
+              "Tidak ada jadwal shift hari ini."
             ) : (
               "Absen masuk dulu untuk mengisi logbook hari ini."
             )}

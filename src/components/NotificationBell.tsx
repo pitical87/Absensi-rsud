@@ -34,11 +34,28 @@ function waktuRelatif(iso: string): string {
   return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(t);
 }
 
-export default function NotificationBell() {
+type NotificationBellProps = {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
+
+export default function NotificationBell({
+  open: controlledOpen,
+  onOpenChange,
+}: NotificationBellProps = {}) {
   const navigate = useNavigate();
   const { items, unreadCount, loading, markRead, markAllRead } =
     useNotifications();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+
+  const setOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === "function" ? next(open) : next;
+    if (!isControlled) setInternalOpen(resolved);
+    onOpenChange?.(resolved);
+  };
+
   const [izin, setIzin] = useState<NotificationPermission | null>(
     dukungNotifikasiOs() ? Notification.permission : null,
   );
@@ -62,13 +79,13 @@ export default function NotificationBell() {
   }, [izin]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || isControlled) return;
     const onEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") setInternalOpen(false);
     };
     document.addEventListener("keydown", onEscape);
     return () => document.removeEventListener("keydown", onEscape);
-  }, [open]);
+  }, [open, isControlled]);
 
   const handleKlikItem = async (item: NotifikasiItem) => {
     setOpen(false);
@@ -78,15 +95,17 @@ export default function NotificationBell() {
   };
 
   return (
-    <div className="relative">
+    <div className={isControlled ? "" : "relative"}>
       <button
         type="button"
         onClick={() => setOpen((s) => !s)}
-        className="relative p-1 cursor-pointer rounded-full transition-colors hover:bg-gray-100"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-gray-100"
         aria-label="Notifikasi">
         <IoIosNotificationsOutline className="text-2xl text-gray-700" />
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -94,10 +113,19 @@ export default function NotificationBell() {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          {!isControlled && (
+            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          )}
 
-          <div className="absolute right-0 top-11 z-50 w-72 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+          <div
+            role="dialog"
+            aria-label="Daftar notifikasi"
+            className={`${
+              isControlled
+                ? "absolute right-4 sm:right-5 top-[calc(100%-0.25rem)]"
+                : "absolute right-0 top-11"
+            } z-50 flex w-[min(20rem,calc(100vw-2rem))] max-h-[calc(100dvh-5.5rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl`}>
+            <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-4 py-3">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-gray-900">
                   Notifikasi
@@ -112,7 +140,7 @@ export default function NotificationBell() {
                 <button
                   type="button"
                   onClick={markAllRead}
-                  className="flex items-center gap-1 text-xs font-medium text-blue-600 transition-colors hover:text-blue-700">
+                  className="flex cursor-pointer items-center gap-1 text-xs font-medium text-blue-600 transition-colors hover:text-blue-700">
                   <FiCheckCircle size={14} />
                   Semua dibaca
                 </button>
@@ -123,13 +151,13 @@ export default function NotificationBell() {
               <button
                 type="button"
                 onClick={aktifkanNotifikasi}
-                className="flex w-full items-center justify-center gap-2 border-b border-gray-200 bg-blue-50 px-4 py-2 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100">
+                className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 border-b border-gray-200 bg-blue-50 px-4 py-2 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100">
                 <IoIosNotificationsOutline size={16} />
                 Aktifkan notifikasi HP
               </button>
             )}
 
-            <div className="max-h-80 divide-y divide-gray-100 overflow-y-auto">
+            <div className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto">
               {loading && items.length === 0 ? (
                 <div className="divide-y divide-gray-100">
                   {[0, 1, 2].map((i) => (

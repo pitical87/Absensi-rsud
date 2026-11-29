@@ -13,6 +13,7 @@ import Spinner from "../Spinner";
 type Props = {
   isOpen: boolean;
   onClose: () => void;
+  onSaved?: (simrsUserId: string) => void;
 };
 
 type HasilBadge = {
@@ -20,7 +21,7 @@ type HasilBadge = {
   teks: string;
 } | null;
 
-export default function MappingSimrsModal({ isOpen, onClose }: Props) {
+export default function MappingSimrsModal({ isOpen, onClose, onSaved }: Props) {
   const [loadingStatus, setLoadingStatus] = useState(isOpen);
   const [termapping, setTermapping] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -152,11 +153,13 @@ export default function MappingSimrsModal({ isOpen, onClose }: Props) {
     try {
       const res = await simpanMappingSimrs(kode);
       if (res.sukses) {
+        const savedId = res.simrs_user_id ?? kode;
         toast.success(res.pesan || "Mapping akun SIMRS berhasil disimpan.");
         setTermapping(true);
-        setCurrentId(res.simrs_user_id ?? kode);
+        setCurrentId(savedId);
         setHasilTes(null);
         setVerifiedKode(null);
+        onSaved?.(savedId);
       } else {
         toast.error(res.pesan || "Gagal menyimpan mapping SIMRS.");
       }

@@ -27,6 +27,7 @@ import RekapBulananModal from "./RekapBulananModal";
 import RekapLogbookModal from "./RekapLogbookModal";
 import MappingSimrsModal from "./MappingSimrsModal";
 import { prefetchRoute } from "../../routes/prefetchRoutes";
+import useSharedQuery from "../../hooks/useSharedQuery";
 
 interface ShiftInfo {
   id: number;
@@ -35,20 +36,27 @@ interface ShiftInfo {
   jam_pulang: string;
 }
 
+type JadwalRes = {
+  sukses: boolean;
+  shift: ShiftInfo | null;
+};
+
 export default function SifSection() {
   const navigate = useNavigate();
   const { user, can, bawahan, atasan, hakAkses, lemburAktif } = useAuth();
-  const [shift, setShift] = useState<ShiftInfo | null>(() =>
-    user?.shift
+  const { data: jadwalRes, loading: loadingJadwalApi } =
+    useSharedQuery<JadwalRes>("jadwal", getJadwal);
+  const shift: ShiftInfo | null = jadwalRes?.sukses
+    ? jadwalRes.shift
+    : !loadingJadwalApi && user?.shift
       ? {
           id: user.shift.id,
           kategori: user.shift.kategori,
           jam_masuk: user.shift.jam_masuk,
           jam_pulang: user.shift.jam_pulang,
         }
-      : null,
-  );
-  const [loading, setLoading] = useState(() => !user?.shift);
+      : null;
+  const loading = loadingJadwalApi && !jadwalRes;
   const [totalPending, setTotalPending] = useState(0);
   const [totalLemburPending, setTotalLemburPending] = useState(0);
   const [totalJadwalPending, setTotalJadwalPending] = useState(0);
@@ -129,30 +137,6 @@ export default function SifSection() {
       .finally(() => setLoadingLupaAbsen(false));
   }, [can]);
 
-  useEffect(() => {
-    const fetchJadwal = async () => {
-      try {
-        const res = await getJadwal();
-        if (res.sukses) {
-          setShift(res.shift);
-        }
-      } catch {
-        // fallback ke user.shift dari auth context
-        if (user?.shift) {
-          setShift({
-            id: user.shift.id,
-            kategori: user.shift.kategori,
-            jam_masuk: user.shift.jam_masuk,
-            jam_pulang: user.shift.jam_pulang,
-          });
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchJadwal();
-  }, [user]);
-
   const getDurasi = () => {
     if (!shift) return "";
     const [masukH, masukM] = shift.jam_masuk.split(":").map(Number);
@@ -205,7 +189,14 @@ export default function SifSection() {
                 </span>
               </>
             ) : (
-              <span className="text-xs text-gray-400">Belum ada shift</span>
+              <div className="flex flex-col">
+                <span className="text-xs font-semibold text-amber-700">
+                  Tidak ada jadwal
+                </span>
+                <span className="text-[11px] text-gray-500">
+                  Belum ada shift hari ini
+                </span>
+              </div>
             )}
           </div>
         </div>

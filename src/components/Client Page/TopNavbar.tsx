@@ -1,6 +1,6 @@
 ﻿import { GetCurrentDateString } from "../../utils/DateUtils";
 import NotificationBell from "../NotificationBell";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import Logo from "../../assets/logo_white.svg?react";
 import { rekapSayaPdf } from "../../utils/api/Attendence";
@@ -46,13 +46,14 @@ async function bacaPesanErrorBlob(err: unknown): Promise<string | null> {
 export default function TopNavbar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [showMenu, setShowMenu] = useState(false);
+  const [activeMenu, setActiveMenu] = useState<"notif" | "profile" | null>(
+    null,
+  );
   const [showModalRekap, setShowModalRekap] = useState(false);
   const [bulan, setBulan] = useState(new Date().getMonth() + 1);
   const [tahun, setTahun] = useState(new Date().getFullYear());
   const [loadingRekap, setLoadingRekap] = useState(false);
-  const barRef = useRef<HTMLElement>(null);
-  const [spacerHeight, setSpacerHeight] = useState(0);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!showModalRekap) return;
@@ -63,25 +64,23 @@ export default function TopNavbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showModalRekap, loadingRekap]);
 
-  useLayoutEffect(() => {
-    const el = barRef.current;
-    if (!el) return;
-
-    const mq = window.matchMedia("(min-width: 768px)");
-    const update = () => {
-      setSpacerHeight(mq.matches ? 0 : el.offsetHeight);
+  useEffect(() => {
+    if (!activeMenu) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveMenu(null);
     };
-
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    mq.addEventListener("change", update);
-
+    const onPointerDown = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setActiveMenu(null);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
     return () => {
-      ro.disconnect();
-      mq.removeEventListener("change", update);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, []);
+  }, [activeMenu]);
 
   const userInitials =
     user?.nama_lengkap
@@ -115,88 +114,104 @@ export default function TopNavbar() {
   };
 
   const handleLogout = async () => {
-    setShowMenu(false);
+    setActiveMenu(null);
     await logout(); // AuthContext handle: hapus token + clear state + navigate
   };
 
-  const handleMenuTrigger = () => {
-    setShowMenu(!showMenu);
+  const handleProfileTrigger = () => {
+    setActiveMenu((prev) => (prev === "profile" ? null : "profile"));
   };
 
   return (
-    <div className="relative">
-      <section
-        ref={barRef}
-        className="b-white flex items-center justify-between border-b border-gray-200 px-4 sm:px-5 py-4 bg-white fixed top-0 left-0 right-0 z-50 md:relative">
-        <div className="flex flex-col cursor-default">
-          <Logo className="h-12 w-fit text-blue-600" />
-          <span className="text-sm text-gray-500">
-            {GetCurrentDateString()}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <NotificationBell />
-          <button
-            onClick={handleMenuTrigger}
-            className="flex h-8 w-8 items-center text-sm justify-center rounded-full cursor-pointer
-                bg-blue-100 font-semibold text-blue-600">
-            {userInitials}
-          </button>
-        </div>
-      </section>
-      <div style={{ height: spacerHeight }} aria-hidden="true" />
+    <>
+      {activeMenu && (
+        <div
+          className="fixed inset-0 z-20"
+          aria-hidden="true"
+          onClick={() => setActiveMenu(null)}
+        />
+      )}
 
-      {showMenu && (
-        <>
-          {/* Overlay */}
-          <div
-            className="fixed inset-0 z-40"
-            onClick={() => setShowMenu(false)}
-          />
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-30 w-full border-b border-gray-200 bg-white/95 backdrop-blur-sm">
+        <div className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex min-w-0 flex-col items-start cursor-default">
+            <Logo
+              preserveAspectRatio="xMinYMid meet"
+              className="h-9 sm:h-10 aspect-[2/1] text-blue-600"
+            />
+            <span className="max-w-full truncate text-xs sm:text-sm text-gray-500">
+              {GetCurrentDateString()}
+            </span>
+          </div>
 
-          {/* Dropdown */}
-          <div className="absolute right-4 top-16 z-50 w-72 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
-            {/* Header */}
-            <div className="border-b border-gray-200 px-5 py-3">
-              <h2 className="text-xl font-bold text-gray-900">
-                {user?.nama_lengkap}
-              </h2>
-              <p className="mt-1 text-gray-500 text-sm">
-                {user?.unit_kerja?.nama}
-              </p>
-            </div>
-
-            {/* Menu */}
+          <div className="flex shrink-0 items-center gap-3 sm:gap-3.5">
+            <NotificationBell
+              open={activeMenu === "notif"}
+              onOpenChange={(next) => setActiveMenu(next ? "notif" : null)}
+            />
             <button
-              className="w-full border-b border-gray-200 px-5 py-3 text-left text-md transition-colors hover:bg-gray-50"
-              onClick={() => {
-                setShowMenu(false);
-                setShowModalRekap(true);
-                // navigate("/history")
-              }}>
-              Rekap Kehadiran
-            </button>
-
-            <button
-              className="w-full border-b border-gray-200 px-5 py-3 text-left text-md transition-colors hover:bg-gray-50"
-              onClick={() => {
-                setShowMenu(false);
-                navigate("/profile");
-              }}>
-              Profile
-            </button>
-
-            <button
-              className="w-full px-5 py-3 text-left text-md text-red-600 transition-colors hover:bg-red-50"
-              onClick={() => {
-                setShowMenu(false);
-                handleLogout();
-              }}>
-              Keluar
+              type="button"
+              onClick={handleProfileTrigger}
+              aria-expanded={activeMenu === "profile"}
+              aria-haspopup="menu"
+              aria-label="Menu profil"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-200">
+              {userInitials}
             </button>
           </div>
-        </>
-      )}
+
+          {activeMenu === "profile" && (
+            <div
+              role="menu"
+              className="absolute right-4 sm:right-5 top-[calc(100%-0.25rem)] z-50 w-[min(18rem,calc(100vw-2rem))] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-xl">
+              {/* Header */}
+              <div className="border-b border-gray-200 px-4 py-3">
+                <h2 className="text-base font-bold leading-snug text-gray-900 break-words">
+                  {user?.nama_lengkap}
+                </h2>
+                {user?.unit_kerja?.nama && (
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    {user.unit_kerja.nama}
+                  </p>
+                )}
+              </div>
+
+              {/* Menu */}
+              <button
+                type="button"
+                role="menuitem"
+                className="w-full cursor-pointer border-b border-gray-100 px-4 py-3 text-left text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                onClick={() => {
+                  setActiveMenu(null);
+                  setShowModalRekap(true);
+                }}>
+                Rekap Kehadiran
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="w-full cursor-pointer border-b border-gray-100 px-4 py-3 text-left text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                onClick={() => {
+                  setActiveMenu(null);
+                  navigate("/profile");
+                }}>
+                Profile
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="w-full cursor-pointer px-4 py-3 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                onClick={handleLogout}>
+                Keluar
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
 
       {showModalRekap && (
         <div
@@ -310,6 +325,6 @@ export default function TopNavbar() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

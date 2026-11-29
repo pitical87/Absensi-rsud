@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import toast from "react-hot-toast";
+import { BiCheckCircle, BiServer } from "react-icons/bi";
 import {
   IoArrowBack,
   IoBusinessOutline,
@@ -10,13 +11,16 @@ import {
   IoSaveOutline,
 } from "react-icons/io5";
 import TopNavbar from "../components/Client Page/TopNavbar";
+import MappingSimrsModal from "../components/Client Page/MappingSimrsModal";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "../components/Spinner";
+import Skeleton from "../components/Skeleton";
 import {
   STATUS_PEGAWAI_OPTIONS,
   updateProfile,
   type UpdateProfileData,
 } from "../utils/api/Authentication";
+import { getMappingSimrs, tesMappingSimrs } from "../utils/api/MappingSimrs";
 
 const AGAMA = ["Katolik", "Kristen", "Islam", "Hindu", "Budha", "Lainnya"];
 
@@ -38,6 +42,15 @@ export default function ProfilPage() {
 
   const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [loadingSimrs, setLoadingSimrs] = useState(true);
+  const [simrsTermapping, setSimrsTermapping] = useState(false);
+  const [simrsUserId, setSimrsUserId] = useState<string | null>(null);
+  const [showMappingSimrs, setShowMappingSimrs] = useState(false);
+  const [testingSimrs, setTestingSimrs] = useState(false);
+  const [hasilTesSimrs, setHasilTesSimrs] = useState<{
+    tipe: "ok" | "warn" | "err";
+    teks: string;
+  } | null>(null);
   const [form, setForm] = useState<UpdateProfileData>({
     nama_lengkap: "",
     tempat_lahir: "",
@@ -49,6 +62,53 @@ export default function ProfilPage() {
     nip: "",
     status_pegawai: "Non-PNS",
   });
+
+  useEffect(() => {
+    let aktif = true;
+    getMappingSimrs()
+      .then((res) => {
+        if (!aktif) return;
+        if (res.sukses) {
+          setSimrsTermapping(res.termapping);
+          setSimrsUserId(res.simrs_user_id);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (aktif) setLoadingSimrs(false);
+      });
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  const handleTesSimrs = async () => {
+    setTestingSimrs(true);
+    setHasilTesSimrs(null);
+    try {
+      const res = await tesMappingSimrs();
+      if (!res.sukses) {
+        setHasilTesSimrs({
+          tipe: "err",
+          teks: res.pesan || "Gagal terhubung ke database SIMRS.",
+        });
+      } else if (!res.data) {
+        setHasilTesSimrs({
+          tipe: "warn",
+          teks: "ID SIMRS tidak ditemukan pada database SIMRS.",
+        });
+      } else {
+        setHasilTesSimrs({
+          tipe: "ok",
+          teks: `Terhubung: ${res.data.nik} — ${res.data.nama}`,
+        });
+      }
+    } catch {
+      setHasilTesSimrs({ tipe: "err", teks: "Terjadi kesalahan jaringan." });
+    } finally {
+      setTestingSimrs(false);
+    }
+  };
 
   const set = (key: keyof UpdateProfileData) => (value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -415,6 +475,98 @@ export default function ProfilPage() {
               </div>
             </div>
 
+            {/* Data SIMRS */}
+            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-xl shrink-0">
+                    <BiServer />
+                  </div>
+                  <h2 className="text-base font-semibold text-gray-800">
+                    Data SIMRS
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMappingSimrs(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-700 transition hover:bg-teal-100 active:scale-95">
+                  <IoPencilOutline className="text-sm" />
+                  {simrsTermapping ? "Ubah" : "Atur"}
+                </button>
+              </div>
+
+              {loadingSimrs ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 space-y-2">
+                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                  <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 space-y-2">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                </div>
+              ) : simrsTermapping && simrsUserId ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                        Status
+                      </p>
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                        <BiCheckCircle />
+                        TerMapping
+                      </span>
+                    </div>
+                    <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                        ID Akun SIMRS
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-gray-800 break-all">
+                        {simrsUserId}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-gray-500">
+                      Akun absensi terhubung dengan SIMRS.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={testingSimrs}
+                      onClick={handleTesSimrs}
+                      className="shrink-0 cursor-pointer rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 transition hover:bg-blue-100 disabled:opacity-60">
+                      {testingSimrs ? "Memeriksa..." : "Tes Koneksi"}
+                    </button>
+                  </div>
+
+                  {hasilTesSimrs && (
+                    <div
+                      className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+                        hasilTesSimrs.tipe === "ok"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : hasilTesSimrs.tipe === "warn"
+                            ? "border-amber-200 bg-amber-50 text-amber-800"
+                            : "border-red-200 bg-red-50 text-red-700"
+                      }`}>
+                      {hasilTesSimrs.teks}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                  <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                    Belum di Mapping
+                  </span>
+                  <p className="mt-1.5 text-xs text-amber-900/80 leading-snug">
+                    Akun SIMRS Anda belum terhubung. Klik <strong>Atur</strong>{" "}
+                    untuk menghubungkan ID SIMRS.
+                  </p>
+                </div>
+              )}
+            </div>
+
             {/* Struktur & Pekerjaan */}
             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 space-y-5">
               <div className="flex items-center gap-3">
@@ -444,6 +596,17 @@ export default function ProfilPage() {
           </>
         )}
       </section>
+
+      <MappingSimrsModal
+        key={showMappingSimrs ? "profile-mapping-open" : "profile-mapping-closed"}
+        isOpen={showMappingSimrs}
+        onClose={() => setShowMappingSimrs(false)}
+        onSaved={(savedId) => {
+          setSimrsTermapping(true);
+          setSimrsUserId(savedId);
+          setHasilTesSimrs(null);
+        }}
+      />
     </>
   );
 }

@@ -15,7 +15,12 @@ import {
 import { useAuth } from "../context/AuthContext";
 import type { GpsSample, ValidatedLocation } from "../utils/GeoLocation";
 import { preloadFaceDetector } from "../utils/FaceDetection";
-import { getAbsenSesi, getAttRecords, getStatus } from "../utils/api/Attendence";
+import {
+  getAbsenSesi,
+  getAttRecords,
+  getJadwal,
+  getStatus,
+} from "../utils/api/Attendence";
 import { getTodayLeave } from "../utils/api/Leave";
 import type { SessionRecord } from "../hooks/useOpenSession";
 import useSessionShift from "../hooks/useSessionShift";
@@ -24,14 +29,34 @@ import { GetTodayKey, isSesiTerlupakan } from "../utils/DateUtils";
 type GuardStatus = {
   key: string;
   riwayat: SessionRecord[];
+  riwayatOk: boolean;
   hasMasukNonDokter: boolean;
+  statusOk: boolean;
+  hasSchedule: boolean;
+  jadwalOk: boolean;
   hasLeave: boolean;
+  leaveOk: boolean;
 };
 
 type StatusRes = {
   sukses?: boolean;
   absen_masuk?: { waktu: string; status: string } | null;
   absen_pulang?: { waktu: string } | null;
+};
+
+type JadwalRes = {
+  sukses?: boolean;
+  shift?: {
+    id: number;
+    kategori: string;
+    jam_masuk: string;
+    jam_pulang: string;
+  } | null;
+};
+
+type TodayLeaveRes = {
+  sukses?: boolean;
+  hasLeave?: boolean;
 };
 
 type RiwayatRes = {
@@ -98,7 +123,7 @@ export default function PresentPage() {
   const checkKey = `${type ?? ""}:${isDokter ? "1" : "0"}`;
 
   // Periksa status absensi terbaru agar URL /present/masuk atau /present/pulang
-  // tidak bisa diakses bila sudah absen, belum absen masuk, atau sedang izin/cuti.
+  // tidak bisa diakses bila belum ada jadwal, sudah absen, belum absen masuk, atau sedang izin/cuti.
   useEffect(() => {
     if (!isValidType || currentStep >= 3) return;
 
@@ -107,15 +132,23 @@ export default function PresentPage() {
       getAttRecords().catch(() => null) as Promise<RiwayatRes | null>,
       !isDokter
         ? (getStatus().catch(() => null) as Promise<StatusRes | null>)
-        : Promise.resolve(null),
-      getTodayLeave().catch(() => ({ hasLeave: false })),
-    ]).then(([riwayatRes, statusRes, leaveRes]) => {
+        : Promise.resolve({ sukses: true } as StatusRes),
+      !isDokter
+        ? (getJadwal().catch(() => null) as Promise<JadwalRes | null>)
+        : Promise.resolve({ sukses: true, shift: null } as JadwalRes),
+      getTodayLeave().catch(() => null) as Promise<TodayLeaveRes | null>,
+    ]).then(([riwayatRes, statusRes, jadwalRes, leaveRes]) => {
       if (!aktif) return;
       setGuardStatus({
         key: checkKey,
         riwayat: riwayatRes?.riwayat ?? [],
+        riwayatOk: Boolean(riwayatRes?.sukses),
         hasMasukNonDokter: !!statusRes?.absen_masuk,
+        statusOk: isDokter ? true : Boolean(statusRes?.sukses),
+        hasSchedule: isDokter ? true : Boolean(jadwalRes?.shift),
+        jadwalOk: isDokter ? true : Boolean(jadwalRes?.sukses),
         hasLeave: !!leaveRes?.hasLeave,
+        leaveOk: Boolean(leaveRes?.sukses),
       });
     });
 
@@ -145,6 +178,13 @@ export default function PresentPage() {
 
   const adaSesiTerbuka = !!openSession;
   const hasLeave = guardReady ? guardStatus.hasLeave : false;
+  const hasSchedule = guardReady ? guardStatus.hasSchedule : false;
+  const allChecksOk =
+    guardReady &&
+    guardStatus.riwayatOk &&
+    guardStatus.statusOk &&
+    guardStatus.jadwalOk &&
+    guardStatus.leaveOk;
   const hasMasuk =
     openSession && !sesiTerlupakan
       ? true
@@ -155,11 +195,14 @@ export default function PresentPage() {
           )
         : guardReady && guardStatus.hasMasukNonDokter;
 
-  const bolehAkses = !stillChecking
-    ? type === "masuk"
-      ? !hasLeave && !(adaSesiTerbuka && !sesiTerlupakan) && (isDokter || !hasMasuk)
-      : !hasLeave && adaSesiTerbuka && !sesiTerlupakan
-    : false;
+  const bolehAkses =
+    !stillChecking && allChecksOk
+      ? type === "masuk"
+        ? !hasLeave &&
+          !(adaSesiTerbuka && !sesiTerlupakan) &&
+          (isDokter || (hasSchedule && !hasMasuk))
+        : !hasLeave && adaSesiTerbuka && !sesiTerlupakan
+      : false;
 
   useEffect(() => {
     if (currentStep >= 3) return;
