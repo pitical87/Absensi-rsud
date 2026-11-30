@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import toast from "react-hot-toast";
 import { IoArrowBack, IoCloudUploadOutline, IoPersonAddOutline } from "react-icons/io5";
@@ -11,7 +11,7 @@ import JadwalGridTable from "../components/Jadwal Page/JadwalGridTable";
 import PegawaiPickerModal from "../components/Jadwal Page/PegawaiPickerModal";
 import { useAuth, type Bawahan } from "../context/AuthContext";
 import { getKelolaJadwal, simpanJadwalPegawai } from "../utils/api/Jadwal";
-import type { GridJadwalPegawai, PegawaiJadwal, PeriodeJadwal, ShiftOpsi, SubUnitJadwal } from "../types/JadwalType";
+import type { GridJadwalPegawai, PegawaiJadwal, PeriodeJadwal, ShiftOpsi } from "../types/JadwalType";
 import ImportJadwalSheet from "../components/Jadwal Page/ImportJadwalSheet";
 
 const BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -26,7 +26,7 @@ export default function KelolaJadwalPage() {
   const navigate = useNavigate();
   const { user, bawahan } = useAuth();
 
-  const [sumber, setSumber] = useState<SumberPegawai>(() => {
+  const [sumber] = useState<SumberPegawai>(() => {
     if (bawahan?.length) return { jenis: "bawahan" };
     if (user?.sub_unit?.id) return { jenis: "sub_unit", id: user.sub_unit.id };
     return { jenis: "semua" };
@@ -34,15 +34,31 @@ export default function KelolaJadwalPage() {
 
   const [loading, setLoading] = useState(true);
   const [periode, setPeriode] = useState<PeriodeJadwal | null>(null);
-  const [subUnits, setSubUnits] = useState<SubUnitJadwal[]>([]);
   const [shiftList, setShiftList] = useState<ShiftOpsi[]>([]);
   const [daftarPegawai, setDaftarPegawai] = useState<PegawaiJadwal[]>([]);
   const [jadwalPegawai, setJadwalPegawai] = useState<GridJadwalPegawai>({});
 
-  const [bulan, setBulan] = useState(() => new Date().getMonth() + 1);
-  const [tahun, setTahun] = useState(() => new Date().getFullYear());
+  const sekarang = new Date();
+  const bulanSekarang = sekarang.getMonth() + 1;
+  const tahunSekarang = sekarang.getFullYear();
+
+  const periodeTersedia = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(tahunSekarang, bulanSekarang - 1 + i, 1);
+    const b = d.getMonth() + 1;
+    const t = d.getFullYear();
+    return {
+      bulan: b,
+      tahun: t,
+      label: t !== tahunSekarang ? `${BULAN_ID[b - 1]} ${t}` : BULAN_ID[b - 1],
+    };
+  });
+  const tahunTersedia = Array.from(new Set(periodeTersedia.map((p) => p.tahun)));
+
+  const [bulan, setBulan] = useState(bulanSekarang);
+  const [tahun, setTahun] = useState(tahunSekarang);
 
   const [dipilih, setDipilih] = useState<PegawaiJadwal[]>([]);
+  const dipilihIdsRef = useRef<number[]>([]);
   const [grid, setGrid] = useState<Record<string, Record<string, string>>>({});
   const [dirty, setDirty] = useState(false);
   const [isiKosong, setIsiKosong] = useState("");
@@ -62,7 +78,7 @@ export default function KelolaJadwalPage() {
   };
 
   const refetch = useCallback(
-    (idTetap: number[]) => {
+    (idTetap: number[], autoPilihTerjadwal = false) => {
       const subUnitKirim = sumber.jenis === "sub_unit" ? sumber.id : undefined;
       getKelolaJadwal(bulan, tahun, subUnitKirim)
         .then((res) => {
@@ -71,13 +87,22 @@ export default function KelolaJadwalPage() {
             return;
           }
           setPeriode(res.periode);
-          setSubUnits(res.sub_units);
           setShiftList(res.shift);
           setJadwalPegawai(res.jadwal_pegawai);
           const daftarBaru = sumber.jenis === "sub_unit" ? res.pegawai : sumber.jenis === "bawahan" ? kePegawaiJadwal(bawahan ?? []) : res.semua_pegawai;
           setDaftarPegawai(daftarBaru);
 
-          const tetap = idTetap.map((id) => daftarBaru.find((p) => p.id === id)).filter((p): p is PegawaiJadwal => Boolean(p));
+          const targetIds =
+            idTetap.length > 0
+              ? idTetap
+              : autoPilihTerjadwal
+                ? daftarBaru
+                    .filter((p) => Object.keys(res.jadwal_pegawai[String(p.id)] ?? {}).length > 0)
+                    .map((p) => p.id)
+                : [];
+
+          const tetap = targetIds.map((id) => daftarBaru.find((p) => p.id === id)).filter((p): p is PegawaiJadwal => Boolean(p));
+          dipilihIdsRef.current = tetap.map((p) => p.id);
           setDipilih(tetap);
           setGrid(() => {
             const next: Record<string, Record<string, string>> = {};
@@ -103,7 +128,7 @@ export default function KelolaJadwalPage() {
   );
 
   useEffect(() => {
-    refetch([]);
+    refetch(dipilihIdsRef.current);
   }, [refetch]);
 
   const ganti = (fn: () => void) => {
@@ -116,14 +141,12 @@ export default function KelolaJadwalPage() {
   };
 
   const ubahPeriode = (b: number, t: number) => {
+    const cocok = periodeTersedia.find((p) => p.bulan === b && p.tahun === t);
+    if (!cocok || (b === bulan && t === tahun)) return;
     ganti(() => {
-      setBulan(b);
-      setTahun(t);
+      setBulan(cocok.bulan);
+      setTahun(cocok.tahun);
     });
-  };
-
-  const ubahSumber = (baru: SumberPegawai) => {
-    ganti(() => setSumber(baru));
   };
 
   const kembali = () => {
@@ -133,6 +156,7 @@ export default function KelolaJadwalPage() {
   const pilihPegawai = (p: PegawaiJadwal[]) => {
     setPickerOpen(false);
     const aksi = () => {
+      dipilihIdsRef.current = p.map((x) => x.id);
       setDipilih(p);
       setGrid((prev) => {
         const next: Record<string, Record<string, string>> = {};
@@ -152,6 +176,7 @@ export default function KelolaJadwalPage() {
   };
 
   const hapusDariPilihan = (id: number) => {
+    dipilihIdsRef.current = dipilihIdsRef.current.filter((x) => x !== id);
     setDipilih((prev) => prev.filter((p) => p.id !== id));
     setGrid((prev) => {
       const next = { ...prev };
@@ -287,7 +312,7 @@ export default function KelolaJadwalPage() {
         }}
       />
 
-      <ImportJadwalSheet isOpen={importOpen} bulan={bulan} tahun={tahun} labelPeriode={`${BULAN_ID[bulan - 1]} ${tahun}`} onClose={() => setImportOpen(false)} onImported={() => refetch(dipilih.map((p) => p.id))} />
+      <ImportJadwalSheet isOpen={importOpen} bulan={bulan} tahun={tahun} labelPeriode={`${BULAN_ID[bulan - 1]} ${tahun}`} onClose={() => setImportOpen(false)} onImported={() => refetch(dipilih.map((p) => p.id), true)} />
 
       <section className="px-6 py-2 flex flex-col gap-2">
         <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 flex items-center gap-3">
@@ -311,8 +336,7 @@ export default function KelolaJadwalPage() {
                 <Skeleton className="h-5 w-24 rounded-md" />
                 <Skeleton className="h-11 w-11 rounded-2xl" />
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Skeleton className="h-12 w-full rounded-xl" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Skeleton className="h-12 w-full rounded-xl" />
                 <Skeleton className="h-12 w-full rounded-xl" />
               </div>
@@ -335,17 +359,20 @@ export default function KelolaJadwalPage() {
                   <IoCloudUploadOutline />
                 </button>
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-gray-700">Bulan</label>
                   <select
-                    value={bulan}
-                    onChange={(e) => ubahPeriode(Number(e.target.value), tahun)}
+                    value={`${tahun}-${bulan}`}
+                    onChange={(e) => {
+                      const [t, b] = e.target.value.split("-").map(Number);
+                      ubahPeriode(b, t);
+                    }}
                     className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                   >
-                    {BULAN_ID.map((nama, i) => (
-                      <option key={nama} value={i + 1}>
-                        {nama}
+                    {periodeTersedia.map((p) => (
+                      <option key={`${p.tahun}-${p.bulan}`} value={`${p.tahun}-${p.bulan}`}>
+                        {p.label}
                       </option>
                     ))}
                   </select>
@@ -354,39 +381,19 @@ export default function KelolaJadwalPage() {
                   <label className="block text-sm font-medium text-gray-700">Tahun</label>
                   <select
                     value={tahun}
-                    onChange={(e) => ubahPeriode(bulan, Number(e.target.value))}
-                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    onChange={(e) => {
+                      const t = Number(e.target.value);
+                      const cocok = periodeTersedia.find((p) => p.tahun === t);
+                      if (cocok) ubahPeriode(cocok.bulan, cocok.tahun);
+                    }}
+                    disabled={tahunTersedia.length <= 1}
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-gray-50 disabled:text-gray-600"
                   >
-                    {[tahun - 1, tahun, tahun + 1].map((t) => (
+                    {tahunTersedia.map((t) => (
                       <option key={t} value={t}>
                         {t}
                       </option>
                     ))}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-gray-700">Sumber Pegawai</label>
-                  <select
-                    value={sumber.jenis === "sub_unit" ? sumber.id : sumber.jenis}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      ubahSumber(v === "bawahan" ? { jenis: "bawahan" } : v === "semua" ? { jenis: "semua" } : { jenis: "sub_unit", id: Number(v) });
-                    }}
-                    disabled={!!bawahan?.length}
-                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-gray-50 disabled:text-gray-600"
-                  >
-                    {bawahan?.length ? (
-                      <option value="bawahan">Bawahan Saya ({bawahan.length})</option>
-                    ) : (
-                      <>
-                        <option value="semua">Semua Pegawai</option>
-                        {subUnits.map((su) => (
-                          <option key={su.id} value={su.id}>
-                            {su.unit_nama} — {su.nama}
-                          </option>
-                        ))}
-                      </>
-                    )}
                   </select>
                 </div>
               </div>
