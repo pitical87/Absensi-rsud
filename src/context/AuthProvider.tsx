@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(
     () => window.location.pathname !== "/login",
   );
-  const isDokter = user?.profesi?.nama.toLocaleLowerCase() == "dokter";
+  const isDokter = /\bdokter\b/i.test((user?.profesi?.nama ?? "").trim());
   const [bawahan, setBawahan] = useState<Bawahan[] | null>([]);
   const [atasan, setAtasan] = useState<Bawahan[] | null>([]);
   const [hakAkses, setHakAkses] = useState<HakAkses | null>(null);

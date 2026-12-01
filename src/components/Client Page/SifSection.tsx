@@ -50,7 +50,8 @@ export default function SifSection({
   deferFetch?: boolean;
 }) {
   const navigate = useNavigate();
-  const { user, can, bawahan, atasan, hakAkses, lemburAktif } = useAuth();
+  const { user, isDokter, can, bawahan, atasan, hakAkses, lemburAktif } =
+    useAuth();
   const { data: jadwalRes, loading: loadingJadwalApi } =
     useSharedQuery<JadwalRes>("jadwal", getJadwal, { enabled: !deferFetch });
   const shift: ShiftInfo | null = jadwalRes?.sukses
@@ -211,6 +212,18 @@ export default function SifSection({
                   Durasi {getDurasi()}
                 </span>
               </>
+            ) : isDokter ? (
+              <div className="flex flex-col">
+                <span className="w-fit rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-600">
+                  Fleksibel
+                </span>
+                <span className="mt-1 text-sm font-semibold text-gray-800">
+                  Multi-sesi Dokter
+                </span>
+                <span className="text-xs text-gray-500">
+                  Bisa absen berulang tanpa shift
+                </span>
+              </div>
             ) : (
               <div className="flex flex-col">
                 <span className="text-xs font-semibold text-amber-700">

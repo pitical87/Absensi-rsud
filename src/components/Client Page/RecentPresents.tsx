@@ -58,8 +58,7 @@ export default function RecentPresents({
   embedded?: boolean;
   deferFetch?: boolean;
 }) {
-  const { user } = useAuth();
-  const isDokter = user?.profesi?.nama.toLocaleLowerCase() == "dokter";
+  const { isDokter } = useAuth();
 
   const { data, loading: queryLoading } = useSharedQuery<RiwayatRes>(
     "riwayat",
