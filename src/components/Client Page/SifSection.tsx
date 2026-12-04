@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   BiCalendar,
   BiCalendarEdit,
   BiCalendarWeek,
+  BiMessageSquareDetail,
   BiServer,
   BiTimeFive,
 } from "react-icons/bi";
+import { FaProcedures, FaStethoscope } from "react-icons/fa";
 import {
   HiOutlineClipboardList,
   HiOutlineDocumentReport,
@@ -22,10 +24,14 @@ import { getPendingLeavesCount } from "../../utils/api/Leave";
 import { getLemburMenungguTotal } from "../../utils/api/Lembur";
 import { getPerubahanJadwalMenungguTotal } from "../../utils/api/PerubahanJadwal";
 import { getLupaAbsenMenungguTotal } from "../../utils/api/LupaAbsen";
+import { getRingkasanSimrsDokter } from "../../utils/api/SimrsDokter";
 import Skeleton from "../Skeleton";
 import RekapBulananModal from "./RekapBulananModal";
 import RekapLogbookModal from "./RekapLogbookModal";
 import MappingSimrsModal from "./MappingSimrsModal";
+import PoliHariIniModal from "./PoliHariIniModal";
+import PasienRanapModal from "./PasienRanapModal";
+import KonsultasiMedikModal from "./KonsultasiMedikModal";
 import { prefetchRoute } from "../../routes/prefetchRoutes";
 import useSharedQuery, {
   getCachedSharedQuery,
@@ -76,6 +82,55 @@ export default function SifSection({
   const [showRekapBulanan, setShowRekapBulanan] = useState(false);
   const [showRekapLogbook, setShowRekapLogbook] = useState(false);
   const [showMappingSimrs, setShowMappingSimrs] = useState(false);
+  const [showPoliHariIni, setShowPoliHariIni] = useState(false);
+  const [showPasienRanap, setShowPasienRanap] = useState(false);
+  const [showKonsultasiMedik, setShowKonsultasiMedik] = useState(false);
+  const [simrsCounts, setSimrsCounts] = useState({
+    poli_belum: 0,
+    pasien_ranap: 0,
+    konsultasi_belum: 0,
+  });
+
+  const refreshRingkasanSimrs = useCallback(() => {
+    if (!isDokter) return;
+    getRingkasanSimrsDokter()
+      .then((res) => {
+        if (res.sukses) {
+          setSimrsCounts({
+            poli_belum: res.poli_belum ?? 0,
+            pasien_ranap: res.pasien_ranap ?? 0,
+            konsultasi_belum: res.konsultasi_belum ?? 0,
+          });
+        } else {
+          setSimrsCounts({
+            poli_belum: 0,
+            pasien_ranap: 0,
+            konsultasi_belum: 0,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [isDokter]);
+
+  useEffect(() => {
+    if (deferFetch || !isDokter) return;
+    let aktif = true;
+    getRingkasanSimrsDokter()
+      .then((res) => {
+        if (!aktif) return;
+        if (res.sukses) {
+          setSimrsCounts({
+            poli_belum: res.poli_belum ?? 0,
+            pasien_ranap: res.pasien_ranap ?? 0,
+            konsultasi_belum: res.konsultasi_belum ?? 0,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      aktif = false;
+    };
+  }, [deferFetch, isDokter]);
 
   const daftarBawahan = bawahan ?? [];
   const daftarBawahanLain = daftarBawahan.filter((b) => b.id !== user?.id);
@@ -329,6 +384,66 @@ export default function SifSection({
           </div>
         </div>
       </section>
+      {/* Data SIMRS (khusus Dokter / Dokter Spesialis) */}
+      {isDokter && (
+        <section className="w-full rounded-2xl border border-gray-200 bg-white p-3">
+          <div className="flex flex-col gap-3">
+            <h3 className="text-base font-semibold text-gray-900">
+              Data SIMRS
+            </h3>
+
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPoliHariIni(true)}
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-2 py-3 text-center text-sm font-medium text-sky-600 transition hover:bg-sky-100">
+                <FaStethoscope size={19} />
+                <span>Polik Hari ini</span>
+                {simrsCounts.poli_belum > 0 && (
+                  <span
+                    title={`${simrsCounts.poli_belum} pasien belum diperiksa hari ini`}
+                    aria-label={`${simrsCounts.poli_belum} pasien belum diperiksa hari ini`}
+                    className="absolute right-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">
+                    {simrsCounts.poli_belum}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowPasienRanap(true)}
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-2 py-3 text-center text-sm font-medium text-rose-600 transition hover:bg-rose-100">
+                <FaProcedures size={20} />
+                <span>Pasien Ranap</span>
+                {simrsCounts.pasien_ranap > 0 && (
+                  <span
+                    title={`${simrsCounts.pasien_ranap} pasien rawat inap aktif`}
+                    aria-label={`${simrsCounts.pasien_ranap} pasien rawat inap aktif`}
+                    className="absolute right-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">
+                    {simrsCounts.pasien_ranap}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowKonsultasiMedik(true)}
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-2 py-3 text-center text-sm font-medium text-violet-600 transition hover:bg-violet-100">
+                <BiMessageSquareDetail size={20} />
+                <span>Konsultasi Medik</span>
+                {simrsCounts.konsultasi_belum > 0 && (
+                  <span
+                    title={`${simrsCounts.konsultasi_belum} konsultasi medik belum dijawab dalam 1 minggu terakhir`}
+                    aria-label={`${simrsCounts.konsultasi_belum} konsultasi medik belum dijawab dalam 1 minggu terakhir`}
+                    className="absolute right-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">
+                    {simrsCounts.konsultasi_belum}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
       {/* Persetujuan & pengelolaan*/}
       <section
         className={`w-full rounded-2xl border border-gray-200 bg-white p-3 ${
@@ -467,7 +582,40 @@ export default function SifSection({
         key={showMappingSimrs ? "mapping-open" : "mapping-closed"}
         isOpen={showMappingSimrs}
         onClose={() => setShowMappingSimrs(false)}
+        onSaved={refreshRingkasanSimrs}
       />
+
+      {isDokter && (
+        <>
+          <PoliHariIniModal
+            key={showPoliHariIni ? "poli-open" : "poli-closed"}
+            isOpen={showPoliHariIni}
+            onClose={() => {
+              setShowPoliHariIni(false);
+              refreshRingkasanSimrs();
+            }}
+            onOpenMapping={() => setShowMappingSimrs(true)}
+          />
+
+          <PasienRanapModal
+            key={showPasienRanap ? "ranap-open" : "ranap-closed"}
+            isOpen={showPasienRanap}
+            onClose={() => {
+              setShowPasienRanap(false);
+              refreshRingkasanSimrs();
+            }}
+            onOpenMapping={() => setShowMappingSimrs(true)}
+          />
+
+          <KonsultasiMedikModal
+            key={showKonsultasiMedik ? "konsul-open" : "konsul-closed"}
+            isOpen={showKonsultasiMedik}
+            onClose={() => setShowKonsultasiMedik(false)}
+            onOpenMapping={() => setShowMappingSimrs(true)}
+            onAnswered={refreshRingkasanSimrs}
+          />
+        </>
+      )}
     </section>
   );
 }
