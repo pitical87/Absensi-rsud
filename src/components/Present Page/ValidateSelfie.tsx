@@ -11,10 +11,42 @@ import {
   resetFaceDetectionState,
 } from "../../utils/FaceDetection";
 
-const MAX_SELFIE_WIDTH = 720;
-const SELFIE_JPEG_QUALITY = 0.75;
+const MAX_SELFIE_WIDTH = 560;
+const SLOW_NET_SELFIE_WIDTH = 480;
+const TARGET_MAX_DATA_URL_CHARS = 82_000; // ~60 KB binary agar cepat di 3G/2G
+const SLOW_NET_MAX_DATA_URL_CHARS = 64_000; // ~48 KB binary
+const QUALITY_STEPS = [0.68, 0.56, 0.46];
 const MIN_BRIGHTNESS = 12;
 const DETECT_INTERVAL_MS = 300;
+
+type NetworkInfoLike = {
+  saveData?: boolean;
+  effectiveType?: string;
+};
+
+function isSlowConnection(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const conn = (navigator as Navigator & { connection?: NetworkInfoLike })
+    .connection;
+  if (!conn) return false;
+  if (conn.saveData) return true;
+  return (
+    conn.effectiveType === "slow-2g" ||
+    conn.effectiveType === "2g" ||
+    conn.effectiveType === "3g"
+  );
+}
+
+function encodeAdaptiveSelfie(canvas: HTMLCanvasElement, slowNet: boolean): string {
+  const maxChars = slowNet
+    ? SLOW_NET_MAX_DATA_URL_CHARS
+    : TARGET_MAX_DATA_URL_CHARS;
+  let result = canvas.toDataURL("image/jpeg", QUALITY_STEPS[0]);
+  for (let i = 1; i < QUALITY_STEPS.length && result.length > maxChars; i++) {
+    result = canvas.toDataURL("image/jpeg", QUALITY_STEPS[i]);
+  }
+  return result;
+}
 
 const VIRTUAL_CAMERA_PATTERNS = [
   "obs",
@@ -286,7 +318,9 @@ export default function ValidateSelfie({
       setFaceDetected(adaWajahSaatAmbil);
     }
 
-    const scale = Math.min(1, MAX_SELFIE_WIDTH / video.videoWidth);
+    const slowNet = isSlowConnection();
+    const maxWidth = slowNet ? SLOW_NET_SELFIE_WIDTH : MAX_SELFIE_WIDTH;
+    const scale = Math.min(1, maxWidth / video.videoWidth);
     const targetW = Math.round(video.videoWidth * scale);
     const targetH = Math.round(video.videoHeight * scale);
 
@@ -334,7 +368,7 @@ export default function ValidateSelfie({
       );
     }
 
-    const imageData = canvas.toDataURL("image/jpeg", SELFIE_JPEG_QUALITY);
+    const imageData = encodeAdaptiveSelfie(canvas, slowNet);
     setCapturedImage(imageData);
     setCapturedWithoutFace(!adaWajahSaatAmbil);
     if (!adaWajahSaatAmbil) {

@@ -4,7 +4,14 @@ import { FiRefreshCw, FiX } from "react-icons/fi";
 import {
   getPoliHariIni,
   type PasienPoliItem,
+  type PoliHariIniResponse,
 } from "../../utils/api/SimrsDokter";
+import {
+  getStaleSharedQuery,
+  seedSharedQuery,
+} from "../../hooks/useSharedQuery";
+
+const CACHE_KEY = "simrs_poli_hari_ini";
 
 type Props = {
   isOpen: boolean;
@@ -45,18 +52,29 @@ export default function PoliHariIniModal({
   onClose,
   onOpenMapping,
 }: Props) {
-  const [loading, setLoading] = useState(isOpen);
+  // Cache in-memory saja (dihapus saat logout/401) agar buka ulang modal terasa
+  // instan di jaringan lambat tanpa menulis data pasien ke storage disk.
+  const [cached] = useState(() =>
+    isOpen ? getStaleSharedQuery<PoliHariIniResponse>(CACHE_KEY) : null,
+  );
+  const [loading, setLoading] = useState(isOpen && !cached?.sukses);
+  const [refreshing, setRefreshing] = useState(isOpen);
   const [error, setError] = useState<string | null>(null);
   const [belumMapping, setBelumMapping] = useState(false);
-  const [tanggal, setTanggal] = useState<string | null>(null);
-  const [items, setItems] = useState<PasienPoliItem[]>([]);
-  const [totalBelum, setTotalBelum] = useState(0);
-  const [totalSudah, setTotalSudah] = useState(0);
+  const [tanggal, setTanggal] = useState<string | null>(
+    () => cached?.tanggal ?? null,
+  );
+  const [items, setItems] = useState<PasienPoliItem[]>(
+    () => cached?.data ?? [],
+  );
+  const [totalBelum, setTotalBelum] = useState(() => cached?.total_belum ?? 0);
+  const [totalSudah, setTotalSudah] = useState(() => cached?.total_sudah ?? 0);
   const [query, setQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("semua");
 
   const muatData = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
+    setRefreshing(true);
     setError(null);
     setBelumMapping(false);
     try {
@@ -69,6 +87,7 @@ export default function PoliHariIniModal({
         setTotalSudah(0);
         return;
       }
+      seedSharedQuery(CACHE_KEY, res);
       setTanggal(res.tanggal ?? null);
       setItems(res.data ?? []);
       setTotalBelum(res.total_belum ?? 0);
@@ -85,6 +104,7 @@ export default function PoliHariIniModal({
       setItems([]);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -102,6 +122,7 @@ export default function PoliHariIniModal({
           setTotalSudah(0);
           return;
         }
+        seedSharedQuery(CACHE_KEY, res);
         setTanggal(res.tanggal ?? null);
         setItems(res.data ?? []);
         setTotalBelum(res.total_belum ?? 0);
@@ -109,23 +130,28 @@ export default function PoliHariIniModal({
       })
       .catch((err: unknown) => {
         if (!aktif) return;
-        const data = (
-          err as { response?: { data?: { pesan?: string; message?: string } } }
-        )?.response?.data;
-        setError(
-          data?.pesan ||
-            data?.message ||
-            "Gagal terhubung ke server untuk memuat pasien poliklinik.",
-        );
+        if (!cached?.sukses) {
+          const data = (
+            err as { response?: { data?: { pesan?: string; message?: string } } }
+          )?.response?.data;
+          setError(
+            data?.pesan ||
+              data?.message ||
+              "Gagal terhubung ke server untuk memuat pasien poliklinik.",
+          );
+        }
       })
       .finally(() => {
-        if (aktif) setLoading(false);
+        if (aktif) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       });
 
     return () => {
       aktif = false;
     };
-  }, [isOpen]);
+  }, [isOpen, cached]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -185,11 +211,14 @@ export default function PoliHariIniModal({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              disabled={loading}
-              onClick={() => muatData(true)}
+              disabled={refreshing}
+              onClick={() => muatData(items.length === 0)}
               aria-label="Muat ulang data"
               className="rounded-full p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50">
-              <FiRefreshCw size={18} className={loading ? "animate-spin" : ""} />
+              <FiRefreshCw
+                size={18}
+                className={refreshing ? "animate-spin" : ""}
+              />
             </button>
             <button
               type="button"
@@ -308,7 +337,7 @@ export default function PoliHariIniModal({
               {daftarTampil.map((pasien) => (
                 <div
                   key={pasien.no_rawat}
-                  className="flex items-start justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3 transition hover:border-sky-200">
+                  className="cv-auto flex items-start justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3 transition hover:border-sky-200">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="rounded-md bg-gray-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-gray-700">

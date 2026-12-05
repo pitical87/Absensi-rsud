@@ -11,6 +11,7 @@ import {
   type GpsSample,
 } from "../../utils/GeoLocation";
 import { useEffect, useRef, useState } from "react";
+import axios from "axios";
 import { absen } from "../../utils/api/Attendence";
 import { useAuth } from "../../context/AuthContext";
 import { invalidateDashboardQueries } from "../../hooks/useSharedQuery";
@@ -33,6 +34,7 @@ type Props = {
   setCurrentStep: (step: number) => void;
   onSuccess?: (result: HasilAbsen) => void;
   nonce?: string | null;
+  onEnsureNonce?: () => Promise<string | null>;
   data: {
     latitude: number;
     longitude: number;
@@ -45,10 +47,38 @@ type Props = {
   };
 };
 
+const MAX_AUTO_RETRIES = 2;
+const RETRY_DELAYS_MS = [1500, 3000];
+
+function buatClientRequestId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function isRetryableAbsenError(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  if (err.code === "ERR_CANCELED") return false;
+  const status = err.response?.status;
+  // Jangan retry bila server sudah membalas 4xx (validasi/izin/auth)
+  if (status && status >= 400 && status < 500) return false;
+  return (
+    !err.response ||
+    err.code === "ECONNABORTED" ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  );
+}
+
 export default function ConfirmPresent({
   setCurrentStep,
   onSuccess,
   nonce,
+  onEnsureNonce,
   data,
 }: Props) {
   const { type } = useParams();
@@ -59,8 +89,17 @@ export default function ConfirmPresent({
   const { lokasi } = useAuth();
   const distanceString = formatDistance(data.distance);
   const [submitting, setSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState("");
   const [showDetail, setShowDetail] = useState(false);
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clientRequestIdRef = useRef<string>(buatClientRequestId());
+  const latestLocationRef = useRef({
+    lat: data.latitude,
+    lng: data.longitude,
+    accuracy: data.accuracy,
+    capturedAt: data.capturedAt,
+    samples: [...(data.samples ?? [])],
+  });
 
   useEffect(() => {
     return () => {
@@ -91,6 +130,7 @@ export default function ConfirmPresent({
     }
 
     setSubmitting(true);
+    setSubmitStatus("Memverifikasi lokasi...");
     try {
       const tampering = detectGeolocationTampering();
       if (tampering.length > 0) {
@@ -101,16 +141,18 @@ export default function ConfirmPresent({
         return;
       }
 
-      let lat = data.latitude;
-      let lng = data.longitude;
-      let akurasi = data.accuracy;
-      const gpsSamples: GpsSample[] = [...(data.samples ?? [])];
+      const currentLoc = latestLocationRef.current;
+      let lat = currentLoc.lat;
+      let lng = currentLoc.lng;
+      let akurasi = currentLoc.accuracy;
+      let capturedAt = currentLoc.capturedAt;
+      const gpsSamples: GpsSample[] = [...currentLoc.samples];
       const gpsAnomali = [...data.suspiciousReasons];
 
       // Jika koordinat sudah lebih dari 60 detik, verifikasi ulang GPS segar
-      if (Date.now() - data.capturedAt > LOCATION_FRESH_MS) {
+      if (Date.now() - capturedAt > LOCATION_FRESH_MS) {
         try {
-          const fresh = await getFreshPosition(10_000);
+          const fresh = await getFreshPosition(12_000);
           if (lokasi) {
             const freshDist = getDistance(
               lokasi.lat,
@@ -136,7 +178,15 @@ export default function ConfirmPresent({
           lat = fresh.lat;
           lng = fresh.lng;
           akurasi = fresh.accuracy;
+          capturedAt = Date.now();
           gpsSamples.push(fresh);
+          latestLocationRef.current = {
+            lat,
+            lng,
+            accuracy: akurasi,
+            capturedAt,
+            samples: gpsSamples.slice(-10),
+          };
         } catch (geoErr) {
           const geoMsg =
             geoErr instanceof Error && geoErr.message
@@ -148,16 +198,64 @@ export default function ConfirmPresent({
         }
       }
 
-      const res = await absen({
-        tipe: type === "masuk" ? "datang" : "pulang",
+      let activeNonce = nonce ?? null;
+      if (!activeNonce && onEnsureNonce) {
+        activeNonce = await onEnsureNonce();
+      }
+
+      const payload = {
+        tipe: (type === "masuk" ? "datang" : "pulang") as "datang" | "pulang",
         lat,
         lng,
         akurasi,
         foto: data.image ?? undefined,
-        ...(nonce ? { nonce } : {}),
+        client_request_id: clientRequestIdRef.current,
+        ...(activeNonce ? { nonce: activeNonce } : {}),
         ...(gpsSamples.length > 0 ? { gps_samples: gpsSamples.slice(-10) } : {}),
         ...(gpsAnomali.length > 0 ? { gps_anomali: gpsAnomali } : {}),
-      });
+      };
+
+      // Kirim absensi dengan retry otomatis idempoten hingga 2x bila jaringan
+      // lambat/timeout; server mendeduplikasi berdasarkan client_request_id.
+      let res: HasilAbsen & {
+        keterangan?: string;
+        keterlambatan?: {
+          menit_telat?: number;
+          bintang_masuk?: number;
+          menit_pulang_awal?: number;
+          bintang_pulang?: number;
+        };
+      } | null = null;
+      let lastErr: unknown = null;
+
+      for (let attempt = 0; attempt <= MAX_AUTO_RETRIES; attempt++) {
+        setSubmitStatus(
+          attempt === 0
+            ? "Mengirim absensi..."
+            : `Sinyal lambat, mencoba ulang (${attempt}/${MAX_AUTO_RETRIES})...`,
+        );
+        try {
+          res = await absen(payload);
+          lastErr = null;
+          break;
+        } catch (err: unknown) {
+          lastErr = err;
+          if (!isRetryableAbsenError(err) || attempt === MAX_AUTO_RETRIES) {
+            break;
+          }
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            break;
+          }
+          await new Promise((resolve) =>
+            setTimeout(resolve, RETRY_DELAYS_MS[attempt] ?? 2000),
+          );
+        }
+      }
+
+      if (lastErr !== null || !res) {
+        throw lastErr ?? new Error("Gagal mengirim data");
+      }
+
       if (res.sukses) {
         toast.success(res.pesan);
         if (type === "masuk" && sesiTerlupakan) {
@@ -209,14 +307,22 @@ export default function ConfirmPresent({
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code;
       if (code === "ECONNABORTED") {
-        toast.error("Koneksi timeout. Periksa sinyal lalu coba lagi.");
+        toast.error(
+          "Koneksi sangat lambat/timeout. Tekan Konfirmasi Absensi lagi saat sinyal stabil (foto tidak perlu diulang).",
+          { duration: 6000 },
+        );
       } else {
         const pesan = (err as { response?: { data?: { pesan?: string } } })
           ?.response?.data?.pesan;
-        toast.error(pesan || "Gagal mengirim data");
+        toast.error(
+          pesan ||
+            "Gagal mengirim data karena gangguan jaringan. Silakan tekan Konfirmasi lagi.",
+          { duration: 5000 },
+        );
       }
     } finally {
       setSubmitting(false);
+      setSubmitStatus("");
     }
   }
 
@@ -314,8 +420,17 @@ export default function ConfirmPresent({
           type="button"
           onClick={handleSubmit}
           disabled={submitting || !isWithinRadius}
-          className="flex-1 flex items-center justify-center rounded-xl bg-blue-600 py-3 text-white font-semibold cursor-pointer hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
-          {submitting ? <Spinner /> : <span>Konfirmasi Absensi</span>}
+          className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-3 text-white font-semibold cursor-pointer hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+          {submitting ? (
+            <>
+              <Spinner className="h-4 w-4 shrink-0" />
+              <span className="text-xs sm:text-sm truncate">
+                {submitStatus || "Mengirim..."}
+              </span>
+            </>
+          ) : (
+            <span>Konfirmasi Absensi</span>
+          )}
         </button>
       </div>
     </div>

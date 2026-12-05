@@ -5,19 +5,68 @@ let lastVideoTimestamp = -1;
 let lastVideoTime = -1;
 let lastDetectionResult = false;
 
-async function createDetector(): Promise<FaceDetector> {
-  const vision = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
+const DETECTOR_TIMEOUT_MS = 8_000;
 
-  // Gunakan CPU (XNNPACK WASM SIMD) agar bebas jeda kompilasi shader WebGL
-  // di ponsel/Safari dan tidak memunculkan warning WebGL di console.
-  return await FaceDetector.createFromOptions(vision, {
-    baseOptions: {
-      modelAssetPath: "/mediapipe/blaze_face_short_range.tflite",
-      delegate: "CPU",
-    },
-    runningMode: "VIDEO",
-    minDetectionConfidence: 0.5,
+type NetworkInformationLike = {
+  saveData?: boolean;
+  effectiveType?: string;
+};
+
+function isVerySlowNetwork(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const conn = (
+    navigator as Navigator & { connection?: NetworkInformationLike }
+  ).connection;
+  if (!conn) return false;
+  if (conn.saveData) return true;
+  return conn.effectiveType === "slow-2g" || conn.effectiveType === "2g";
+}
+
+async function isMediapipeCached(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  try {
+    const match = await caches.match("/mediapipe/blaze_face_short_range.tflite");
+    return Boolean(match);
+  } catch {
+    return false;
+  }
+}
+
+async function createDetector(): Promise<FaceDetector> {
+  // Pada jaringan sangat lambat (2G / hemat data), jangan mengunduh 14 MB WASM
+  // jika belum ada di cache SW agar bandwidth tidak tersumbat saat kirim absen.
+  if (isVerySlowNetwork() && !(await isMediapipeCached())) {
+    throw new Error("Skip MediaPipe download on very slow network");
+  }
+
+  const loadTask = (async () => {
+    const vision = await FilesetResolver.forVisionTasks("/mediapipe/wasm");
+
+    // Gunakan CPU (XNNPACK WASM SIMD) agar bebas jeda kompilasi shader WebGL
+    // di ponsel/Safari dan tidak memunculkan warning WebGL di console.
+    return await FaceDetector.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: "/mediapipe/blaze_face_short_range.tflite",
+        delegate: "CPU",
+      },
+      runningMode: "VIDEO",
+      minDetectionConfidence: 0.5,
+    });
+  })();
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeoutTask = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("Face detector init timeout")),
+      DETECTOR_TIMEOUT_MS,
+    );
   });
+
+  try {
+    return await Promise.race([loadTask, timeoutTask]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export function getFaceDetector(): Promise<FaceDetector> {

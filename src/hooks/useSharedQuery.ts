@@ -14,13 +14,17 @@ function get<T>(key: string): Entry<T> | undefined {
 }
 
 export function seedSharedQuery<T>(key: string, data: T): void {
+  const existing = get<T>(key);
   store.set(key, {
-    inFlight: null,
+    inFlight: existing?.inFlight ?? null,
     data,
     loadedAt: Date.now(),
   } as Entry<unknown>);
 }
 
+/**
+ * Ambil data dari cache in-memory bila masih segar (dalam batas TTL).
+ */
 export function getCachedSharedQuery<T>(
   key: string,
   ttl = DEFAULT_TTL_MS,
@@ -30,6 +34,54 @@ export function getCachedSharedQuery<T>(
     return entry.data;
   }
   return null;
+}
+
+/**
+ * Ambil snapshot terakhir dari cache in-memory meskipun sudah melewati TTL
+ * (untuk tampilan stale-while-revalidate instan saat modal/halaman dibuka ulang).
+ */
+export function getStaleSharedQuery<T>(key: string): T | null {
+  return get<T>(key)?.data ?? null;
+}
+
+/**
+ * Mulai atau gabung ke request in-memory yang sedang berjalan agar
+ * tidak terjadi request duplikat maupun waterfall.
+ */
+export function prefetchSharedQuery<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  ttl = DEFAULT_TTL_MS,
+): Promise<T> {
+  const existing = get<T>(key);
+  if (existing?.data && Date.now() - existing.loadedAt < ttl) {
+    return Promise.resolve(existing.data);
+  }
+  if (existing?.inFlight) {
+    return existing.inFlight;
+  }
+
+  const entry: Entry<T> = {
+    inFlight: null,
+    data: existing?.data ?? null,
+    loadedAt: existing?.loadedAt ?? 0,
+  };
+  store.set(key, entry as Entry<unknown>);
+
+  entry.inFlight = fetcher().then(
+    (val) => {
+      entry.data = val;
+      entry.loadedAt = Date.now();
+      entry.inFlight = null;
+      return val;
+    },
+    (err) => {
+      entry.inFlight = null;
+      throw err;
+    },
+  );
+
+  return entry.inFlight;
 }
 
 export function invalidateSharedQuery(...keys: string[]): void {
@@ -48,7 +100,16 @@ export function invalidateDashboardQueries(): void {
     "lupa_absen_cek",
     "statistik",
     "approval_totals",
+    "simrs_ringkasan",
   );
+}
+
+/**
+ * Hapus seluruh cache query in-memory (wajib dipanggil saat logout / 401
+ * agar tidak ada data pengguna atau data klinis SIMRS yang tersisa).
+ */
+export function invalidateAllSharedQueries(): void {
+  store.clear();
 }
 
 export type SharedQueryOptions = { ttl?: number; enabled?: boolean };
@@ -84,29 +145,18 @@ export default function useSharedQuery<T>(
     };
 
     const entry = get<T>(key);
-    const cached = entry?.data;
+    const cached = entry?.data ?? null;
     const cachedAt = entry?.loadedAt ?? 0;
 
+    // Stale-while-revalidate: bila data lama masih ada di memori, tampilkan segera
+    // sambil memperbarui diam-diam di background bila TTL sudah lewat.
     if (cached && Date.now() - cachedAt < ttl) {
       Promise.resolve().then(() => finish(cached));
-    } else if (entry?.inFlight) {
-      entry.inFlight.then(finish, fail);
     } else {
-      const baru: Entry<T> = { inFlight: null, data: null, loadedAt: 0 };
-      store.set(key, baru as Entry<unknown>);
-      baru.inFlight = fetcher().then(
-        (val) => {
-          baru.data = val;
-          baru.loadedAt = Date.now();
-          baru.inFlight = null;
-          return val;
-        },
-        (err) => {
-          baru.inFlight = null;
-          throw err;
-        },
-      );
-      baru.inFlight.then(finish, fail);
+      if (cached) {
+        Promise.resolve().then(() => finish(cached));
+      }
+      prefetchSharedQuery(key, fetcher, ttl).then(finish, fail);
     }
 
     return () => {

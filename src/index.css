@@ -38,6 +38,11 @@ body {
   animation: pulse-custom 1.5s ease-in-out infinite;
 }
 
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 88px;
+}
+
 @media print {
   * {
     -webkit-print-color-adjust: exact;

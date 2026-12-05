@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import StepWizard from "../components/Present Page/StepWizard";
 import ValidateLocation from "../components/Present Page/ValidateLocation";
 import ValidateSelfie from "../components/Present Page/ValidateSelfie";
@@ -12,6 +12,7 @@ import {
   FaTriangleExclamation,
   FaCircleInfo,
 } from "react-icons/fa6";
+import { FiRefreshCw } from "react-icons/fi";
 import { useAuth } from "../context/AuthContext";
 import type { GpsSample, ValidatedLocation } from "../utils/GeoLocation";
 import { preloadFaceDetector } from "../utils/FaceDetection";
@@ -22,6 +23,7 @@ import {
   getStatus,
 } from "../utils/api/Attendence";
 import { getTodayLeave } from "../utils/api/Leave";
+import { getCachedSharedQuery, seedSharedQuery } from "../hooks/useSharedQuery";
 import type { SessionRecord } from "../hooks/useOpenSession";
 import useSessionShift from "../hooks/useSessionShift";
 import { GetTodayKey, isSesiTerlupakan } from "../utils/DateUtils";
@@ -117,26 +119,100 @@ export default function PresentPage() {
   });
   const [absenNonce, setAbsenNonce] = useState<string | null>(null);
   const { isDokter } = useAuth();
-  const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
+  const [guardRetryKey, setGuardRetryKey] = useState(0);
 
   const isValidType = type === "masuk" || type === "pulang";
-  const checkKey = `${type ?? ""}:${isDokter ? "1" : "0"}`;
+  const checkKey = `${type ?? ""}:${isDokter ? "1" : "0"}:${guardRetryKey}`;
+
+  // Gunakan cache dashboard segar (<= 60 detik) agar masuk ke /present/masuk atau
+  // /present/pulang langsung siap tanpa 4 round-trip tambahan di jaringan lambat.
+  const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(() => {
+    if (!isValidType) return null;
+    const cachedRiwayat = getCachedSharedQuery<RiwayatRes>("riwayat", 60_000);
+    const cachedLeave = getCachedSharedQuery<TodayLeaveRes>(
+      "izin_today",
+      60_000,
+    );
+    const cachedStatus = isDokter
+      ? ({ sukses: true } as StatusRes)
+      : getCachedSharedQuery<StatusRes>("status", 60_000);
+    const cachedJadwal = isDokter
+      ? ({ sukses: true, shift: null } as JadwalRes)
+      : getCachedSharedQuery<JadwalRes>("jadwal", 60_000);
+
+    if (
+      cachedRiwayat?.sukses &&
+      cachedLeave?.sukses &&
+      cachedStatus?.sukses &&
+      cachedJadwal?.sukses
+    ) {
+      return {
+        key: `${type ?? ""}:${isDokter ? "1" : "0"}:0`,
+        riwayat: cachedRiwayat.riwayat ?? [],
+        riwayatOk: true,
+        hasMasukNonDokter: !!cachedStatus.absen_masuk,
+        statusOk: true,
+        hasSchedule: isDokter ? true : Boolean(cachedJadwal.shift),
+        jadwalOk: true,
+        hasLeave: !!cachedLeave.hasLeave,
+        leaveOk: true,
+      };
+    }
+    return null;
+  });
 
   // Periksa status absensi terbaru agar URL /present/masuk atau /present/pulang
   // tidak bisa diakses bila belum ada jadwal, sudah absen, belum absen masuk, atau sedang izin/cuti.
   useEffect(() => {
     if (!isValidType || currentStep >= 3) return;
+    if (guardStatus?.key === checkKey) return;
 
     let aktif = true;
+    const cachedRiwayat = getCachedSharedQuery<RiwayatRes>("riwayat", 60_000);
+    const cachedStatus = getCachedSharedQuery<StatusRes>("status", 60_000);
+    const cachedJadwal = getCachedSharedQuery<JadwalRes>("jadwal", 60_000);
+    const cachedLeave = getCachedSharedQuery<TodayLeaveRes>(
+      "izin_today",
+      60_000,
+    );
+
     Promise.all([
-      getAttRecords().catch(() => null) as Promise<RiwayatRes | null>,
+      cachedRiwayat?.sukses
+        ? Promise.resolve(cachedRiwayat)
+        : (getAttRecords()
+            .then((r) => {
+              if (r?.sukses) seedSharedQuery("riwayat", r);
+              return r;
+            })
+            .catch(() => null) as Promise<RiwayatRes | null>),
       !isDokter
-        ? (getStatus().catch(() => null) as Promise<StatusRes | null>)
+        ? cachedStatus?.sukses
+          ? Promise.resolve(cachedStatus)
+          : (getStatus()
+              .then((r) => {
+                if (r?.sukses) seedSharedQuery("status", r);
+                return r;
+              })
+              .catch(() => null) as Promise<StatusRes | null>)
         : Promise.resolve({ sukses: true } as StatusRes),
       !isDokter
-        ? (getJadwal().catch(() => null) as Promise<JadwalRes | null>)
+        ? cachedJadwal?.sukses
+          ? Promise.resolve(cachedJadwal)
+          : (getJadwal()
+              .then((r) => {
+                if (r?.sukses) seedSharedQuery("jadwal", r);
+                return r;
+              })
+              .catch(() => null) as Promise<JadwalRes | null>)
         : Promise.resolve({ sukses: true, shift: null } as JadwalRes),
-      getTodayLeave().catch(() => null) as Promise<TodayLeaveRes | null>,
+      cachedLeave?.sukses
+        ? Promise.resolve(cachedLeave)
+        : (getTodayLeave()
+            .then((r) => {
+              if (r?.sukses) seedSharedQuery("izin_today", r);
+              return r;
+            })
+            .catch(() => null) as Promise<TodayLeaveRes | null>),
     ]).then(([riwayatRes, statusRes, jadwalRes, leaveRes]) => {
       if (!aktif) return;
       setGuardStatus({
@@ -155,7 +231,7 @@ export default function PresentPage() {
     return () => {
       aktif = false;
     };
-  }, [checkKey, currentStep, isDokter, isValidType]);
+  }, [checkKey, currentStep, guardStatus?.key, isDokter, isValidType]);
 
   const guardReady = isValidType && guardStatus?.key === checkKey;
   const openSession = guardReady
@@ -204,12 +280,30 @@ export default function PresentPage() {
         : !hasLeave && adaSesiTerbuka && !sesiTerlupakan
       : false;
 
+  const guardNetworkError = !stillChecking && guardReady && !allChecksOk;
+
   useEffect(() => {
     if (currentStep >= 3) return;
+    // Jangan usir pengguna kembali ke beranda bila kegagalan disebabkan jaringan lambat;
+    // tampilkan layar Coba Lagi agar pengguna bisa melanjutkan absensi.
+    if (guardNetworkError) return;
     if (!isValidType || (!stillChecking && !bolehAkses)) {
       navigate("/", { replace: true });
     }
-  }, [bolehAkses, currentStep, isValidType, navigate, stillChecking]);
+  }, [bolehAkses, currentStep, guardNetworkError, isValidType, navigate, stillChecking]);
+
+  const fetchFreshNonce = useCallback(async (): Promise<string | null> => {
+    try {
+      const res = await getAbsenSesi();
+      if (res.sukses && res.nonce) {
+        setAbsenNonce(res.nonce);
+        return res.nonce;
+      }
+    } catch {
+      // Abaikan: backend menerima absensi dalam mode non-blocking bila sesi gagal diambil
+    }
+    return null;
+  }, []);
 
   // Muat model deteksi wajah + ambil nonce sesi absen di latar belakang sejak Step 0
   useEffect(() => {
@@ -228,6 +322,45 @@ export default function PresentPage() {
       };
     }
   }, [bolehAkses, stillChecking]);
+
+  if (currentStep < 3 && guardNetworkError) {
+    return (
+      <div>
+        <TopNavbar />
+        <section className="p-4">
+          <div className="rounded-2xl border border-amber-200 bg-white p-6 text-center space-y-4">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+              <FaTriangleExclamation className="text-xl" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">
+                Koneksi Jaringan Lambat
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-gray-600">
+                Gagal memeriksa status jadwal absensi karena sinyal tidak
+                stabil. Silakan coba lagi tanpa mengulang dari beranda.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => navigate("/", { replace: true })}
+                className="flex-1 rounded-xl border border-gray-300 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
+                Beranda
+              </button>
+              <button
+                type="button"
+                onClick={() => setGuardRetryKey((n) => n + 1)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
+                <FiRefreshCw size={15} />
+                <span>Coba Lagi</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   if (currentStep < 3 && (stillChecking || !bolehAkses)) {
     return (
@@ -302,6 +435,7 @@ export default function PresentPage() {
             setCurrentStep={setCurrentStep}
             onSuccess={(res) => setHasil(res)}
             nonce={absenNonce}
+            onEnsureNonce={fetchFreshNonce}
             data={pendingData}
           />
         )}

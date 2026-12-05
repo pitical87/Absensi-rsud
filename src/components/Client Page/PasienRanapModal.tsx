@@ -4,7 +4,14 @@ import { FiRefreshCw, FiX } from "react-icons/fi";
 import {
   getPasienRanap,
   type PasienRanapItem,
+  type PasienRanapResponse,
 } from "../../utils/api/SimrsDokter";
+import {
+  getStaleSharedQuery,
+  seedSharedQuery,
+} from "../../hooks/useSharedQuery";
+
+const CACHE_KEY = "simrs_pasien_ranap";
 
 type Props = {
   isOpen: boolean;
@@ -28,14 +35,22 @@ export default function PasienRanapModal({
   onClose,
   onOpenMapping,
 }: Props) {
-  const [loading, setLoading] = useState(isOpen);
+  // Cache in-memory saja (dihapus saat logout/401) tanpa menulis data pasien ke disk.
+  const [cached] = useState(() =>
+    isOpen ? getStaleSharedQuery<PasienRanapResponse>(CACHE_KEY) : null,
+  );
+  const [loading, setLoading] = useState(isOpen && !cached?.sukses);
+  const [refreshing, setRefreshing] = useState(isOpen);
   const [error, setError] = useState<string | null>(null);
   const [belumMapping, setBelumMapping] = useState(false);
-  const [items, setItems] = useState<PasienRanapItem[]>([]);
+  const [items, setItems] = useState<PasienRanapItem[]>(
+    () => cached?.data ?? [],
+  );
   const [query, setQuery] = useState("");
 
   const muatData = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
+    setRefreshing(true);
     setError(null);
     setBelumMapping(false);
     try {
@@ -46,6 +61,7 @@ export default function PasienRanapModal({
         setItems([]);
         return;
       }
+      seedSharedQuery(CACHE_KEY, res);
       setItems(res.data ?? []);
     } catch (err: unknown) {
       const data = (
@@ -59,6 +75,7 @@ export default function PasienRanapModal({
       setItems([]);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -74,27 +91,33 @@ export default function PasienRanapModal({
           setItems([]);
           return;
         }
+        seedSharedQuery(CACHE_KEY, res);
         setItems(res.data ?? []);
       })
       .catch((err: unknown) => {
         if (!aktif) return;
-        const data = (
-          err as { response?: { data?: { pesan?: string; message?: string } } }
-        )?.response?.data;
-        setError(
-          data?.pesan ||
-            data?.message ||
-            "Gagal terhubung ke server untuk memuat pasien rawat inap.",
-        );
+        if (!cached?.sukses) {
+          const data = (
+            err as { response?: { data?: { pesan?: string; message?: string } } }
+          )?.response?.data;
+          setError(
+            data?.pesan ||
+              data?.message ||
+              "Gagal terhubung ke server untuk memuat pasien rawat inap.",
+          );
+        }
       })
       .finally(() => {
-        if (aktif) setLoading(false);
+        if (aktif) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       });
 
     return () => {
       aktif = false;
     };
-  }, [isOpen]);
+  }, [isOpen, cached]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -157,11 +180,14 @@ export default function PasienRanapModal({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              disabled={loading}
-              onClick={() => muatData(true)}
+              disabled={refreshing}
+              onClick={() => muatData(items.length === 0)}
               aria-label="Muat ulang data"
               className="rounded-full p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50">
-              <FiRefreshCw size={18} className={loading ? "animate-spin" : ""} />
+              <FiRefreshCw
+                size={18}
+                className={refreshing ? "animate-spin" : ""}
+              />
             </button>
             <button
               type="button"
@@ -237,7 +263,7 @@ export default function PasienRanapModal({
               {daftarTampil.map((pasien) => (
                 <div
                   key={`${pasien.no_rawat}-${pasien.kd_kamar}-${pasien.tgl_masuk}`}
-                  className="rounded-2xl border border-gray-200 bg-white p-3.5 transition hover:border-rose-200">
+                  className="cv-auto rounded-2xl border border-gray-200 bg-white p-3.5 transition hover:border-rose-200">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">

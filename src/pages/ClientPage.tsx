@@ -3,13 +3,11 @@ import Absensi from "../components/Client Page/Absensi";
 import PresentStatistic, {
   BintangKetepatanCard,
 } from "../components/Client Page/PresentStatistic";
-import RecentPresents from "../components/Client Page/RecentPresents";
-import PegawaiTeladan from "../components/Client Page/PegawaiTeladan";
 import TopNavbar from "../components/Client Page/TopNavbar";
 import SifSection from "../components/Client Page/SifSection";
 import PerformaBanner from "../components/Client Page/PerformaBanner";
 import VerifikasiEmailBanner from "../components/Client Page/VerifikasiEmailBanner";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { FaTrophy } from "react-icons/fa6";
 import { IoIosStats } from "react-icons/io";
 import { MdWorkHistory } from "react-icons/md";
@@ -24,8 +22,10 @@ import useTodaySession from "../hooks/useTodaySession";
 import useOpenSession from "../hooks/useOpenSession";
 import useSharedQuery, {
   getCachedSharedQuery,
+  prefetchSharedQuery,
   seedSharedQuery,
 } from "../hooks/useSharedQuery";
+import Skeleton from "../components/Skeleton";
 import useSessionShift from "../hooks/useSessionShift";
 import {
   GetTodayKey,
@@ -33,6 +33,13 @@ import {
   isShiftLintasHari,
 } from "../utils/DateUtils";
 import { prefetchMainMenus } from "../routes/prefetchRoutes";
+
+const RecentPresents = lazy(
+  () => import("../components/Client Page/RecentPresents"),
+);
+const PegawaiTeladan = lazy(
+  () => import("../components/Client Page/PegawaiTeladan"),
+);
 
 type StatusRes = {
   sukses: boolean;
@@ -66,11 +73,12 @@ export default function ClientPage() {
   const { isDokter, can, lemburAktif } = useAuth();
 
   // Muat seluruh ringkasan dashboard dalam 1 request agregat agar menghemat
-  // round-trip jaringan; otomatis fallback ke endpoint individual bila gagal.
+  // round-trip jaringan; otomatis bergabung ke prefetch paralel dari AuthProvider
+  // dan fallback ke endpoint individual bila gagal.
   useEffect(() => {
     if (dashboardSettled) return;
     let aktif = true;
-    getDashboard()
+    prefetchSharedQuery("dashboard", getDashboard)
       .then((res) => {
         if (!aktif) return;
         if (res?.sukses) {
@@ -326,10 +334,21 @@ export default function ClientPage() {
 
         {activeBottomTab === "statistik" ? (
           <PresentStatistic embedded deferFetch={!dashboardSettled} />
-        ) : activeBottomTab === "riwayat" ? (
-          <RecentPresents embedded deferFetch={!dashboardSettled} />
         ) : (
-          <PegawaiTeladan embedded />
+          <Suspense
+            fallback={
+              <div className="mt-3 space-y-2.5 rounded-2xl border border-gray-200 bg-white p-4">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-14 w-full rounded-xl" />
+                <Skeleton className="h-14 w-full rounded-xl" />
+              </div>
+            }>
+            {activeBottomTab === "riwayat" ? (
+              <RecentPresents embedded deferFetch={!dashboardSettled} />
+            ) : (
+              <PegawaiTeladan embedded />
+            )}
+          </Suspense>
         )}
       </section>
     </div>

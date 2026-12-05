@@ -7,8 +7,15 @@ import {
   getKonsultasiMedik,
   jawabKonsultasiMedik,
   type KonsultasiMedikItem,
+  type KonsultasiMedikResponse,
 } from "../../utils/api/SimrsDokter";
+import {
+  getStaleSharedQuery,
+  seedSharedQuery,
+} from "../../hooks/useSharedQuery";
 import Spinner from "../Spinner";
+
+const CACHE_KEY = "simrs_konsultasi_medik";
 
 type Props = {
   isOpen: boolean;
@@ -39,10 +46,17 @@ export default function KonsultasiMedikModal({
   onOpenMapping,
   onAnswered,
 }: Props) {
-  const [loading, setLoading] = useState(isOpen);
+  // Cache in-memory saja (dihapus saat logout/401) tanpa menulis data klinis ke disk.
+  const [cached] = useState(() =>
+    isOpen ? getStaleSharedQuery<KonsultasiMedikResponse>(CACHE_KEY) : null,
+  );
+  const [loading, setLoading] = useState(isOpen && !cached?.sukses);
+  const [refreshing, setRefreshing] = useState(isOpen);
   const [error, setError] = useState<string | null>(null);
   const [belumMapping, setBelumMapping] = useState(false);
-  const [items, setItems] = useState<KonsultasiMedikItem[]>([]);
+  const [items, setItems] = useState<KonsultasiMedikItem[]>(
+    () => cached?.data ?? [],
+  );
   const [query, setQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<FilterKonsul>("semua");
 
@@ -54,6 +68,7 @@ export default function KonsultasiMedikModal({
 
   const muatData = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
+    setRefreshing(true);
     setError(null);
     setBelumMapping(false);
     try {
@@ -64,6 +79,7 @@ export default function KonsultasiMedikModal({
         setItems([]);
         return;
       }
+      seedSharedQuery(CACHE_KEY, res);
       setItems(res.data ?? []);
     } catch (err: unknown) {
       const data = (
@@ -77,6 +93,7 @@ export default function KonsultasiMedikModal({
       setItems([]);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -92,27 +109,33 @@ export default function KonsultasiMedikModal({
           setItems([]);
           return;
         }
+        seedSharedQuery(CACHE_KEY, res);
         setItems(res.data ?? []);
       })
       .catch((err: unknown) => {
         if (!aktif) return;
-        const data = (
-          err as { response?: { data?: { pesan?: string; message?: string } } }
-        )?.response?.data;
-        setError(
-          data?.pesan ||
-            data?.message ||
-            "Gagal terhubung ke server untuk memuat konsultasi medik.",
-        );
+        if (!cached?.sukses) {
+          const data = (
+            err as { response?: { data?: { pesan?: string; message?: string } } }
+          )?.response?.data;
+          setError(
+            data?.pesan ||
+              data?.message ||
+              "Gagal terhubung ke server untuk memuat konsultasi medik.",
+          );
+        }
       })
       .finally(() => {
-        if (aktif) setLoading(false);
+        if (aktif) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       });
 
     return () => {
       aktif = false;
     };
-  }, [isOpen]);
+  }, [isOpen, cached]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -171,8 +194,8 @@ export default function KonsultasiMedikModal({
       const tglJawab =
         res.data?.tgl_jawaban ?? new Date().toISOString().slice(0, 19).replace("T", " ");
 
-      setItems((prev) =>
-        prev.map((it) =>
+      setItems((prev) => {
+        const next = prev.map((it) =>
           it.no_permintaan === selected.no_permintaan
             ? {
                 ...it,
@@ -182,8 +205,16 @@ export default function KonsultasiMedikModal({
                 uraian_jawaban: res.data?.uraian_jawaban ?? uraian,
               }
             : it,
-        ),
-      );
+        );
+        seedSharedQuery<KonsultasiMedikResponse>(CACHE_KEY, {
+          sukses: true,
+          total: next.length,
+          total_belum: next.filter((i) => !i.sudah_dijawab).length,
+          total_sudah: next.filter((i) => i.sudah_dijawab).length,
+          data: next,
+        });
+        return next;
+      });
       onAnswered?.();
       setSelected(null);
     } catch (err: unknown) {
@@ -264,13 +295,13 @@ export default function KonsultasiMedikModal({
             {!selected && (
               <button
                 type="button"
-                disabled={loading}
-                onClick={() => muatData(true)}
+                disabled={refreshing}
+                onClick={() => muatData(items.length === 0)}
                 aria-label="Muat ulang data"
                 className="rounded-full p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50">
                 <FiRefreshCw
                   size={18}
-                  className={loading ? "animate-spin" : ""}
+                  className={refreshing ? "animate-spin" : ""}
                 />
               </button>
             )}
@@ -518,7 +549,7 @@ export default function KonsultasiMedikModal({
                   {daftarTampil.map((item) => (
                     <div
                       key={item.no_permintaan}
-                      className="rounded-2xl border border-gray-200 bg-white p-3.5 transition hover:border-violet-200">
+                      className="cv-auto rounded-2xl border border-gray-200 bg-white p-3.5 transition hover:border-violet-200">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="rounded-md bg-gray-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-gray-700">

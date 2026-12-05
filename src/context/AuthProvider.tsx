@@ -3,8 +3,17 @@ import {
   me as fetchMe,
   logout as apiLogout,
 } from "../utils/api/Authentication";
+import { getDashboard } from "../utils/api/Dashboard";
 import { useNavigate } from "react-router";
-import { invalidateDashboardQueries } from "../hooks/useSharedQuery";
+import {
+  invalidateAllSharedQueries,
+  prefetchSharedQuery,
+} from "../hooks/useSharedQuery";
+import {
+  clearAuthShellCache,
+  readAuthShellCache,
+  writeAuthShellCache,
+} from "../utils/authShellCache";
 import {
   AuthContext,
   type AuthContextType,
@@ -35,17 +44,47 @@ function resolusiLemburAktif(
   return true;
 }
 
+function isPublicAuthPath(): boolean {
+  const path = window.location.pathname;
+  return path === "/login" || path === "/register";
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [lokasi, setLokasi] = useState<Lokasi | null>(null);
+  const [initialShell] = useState(() =>
+    isPublicAuthPath() ? null : readAuthShellCache(),
+  );
+  const [user, setUserState] = useState<User | null>(
+    () => initialShell?.user ?? null,
+  );
+
+  const setUser = useCallback((nextUser: User | null) => {
+    setUserState((prev) => {
+      if (!nextUser || (prev && prev.id !== nextUser.id)) {
+        clearAuthShellCache();
+        invalidateAllSharedQueries();
+      }
+      return nextUser;
+    });
+  }, []);
+  const [lokasi, setLokasi] = useState<Lokasi | null>(
+    () => initialShell?.lokasi ?? null,
+  );
   const [loading, setLoading] = useState(
-    () => window.location.pathname !== "/login",
+    () => !isPublicAuthPath() && !initialShell,
   );
   const isDokter = /\bdokter\b/i.test((user?.profesi?.nama ?? "").trim());
-  const [bawahan, setBawahan] = useState<Bawahan[] | null>([]);
-  const [atasan, setAtasan] = useState<Bawahan[] | null>([]);
-  const [hakAkses, setHakAkses] = useState<HakAkses | null>(null);
-  const [lemburAktif, setLemburAktif] = useState(true);
+  const [bawahan, setBawahan] = useState<Bawahan[] | null>(
+    () => initialShell?.bawahan ?? [],
+  );
+  const [atasan, setAtasan] = useState<Bawahan[] | null>(
+    () => initialShell?.atasan ?? [],
+  );
+  const [hakAkses, setHakAkses] = useState<HakAkses | null>(
+    () => initialShell?.hakAkses ?? null,
+  );
+  const [lemburAktif, setLemburAktif] = useState(
+    () => initialShell?.lemburAktif ?? true,
+  );
 
   const can = useCallback(
     (permission: Permission) => {
@@ -80,40 +119,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const navigate = useNavigate();
 
+  const applyMeResponse = useCallback(
+    (res: Awaited<ReturnType<typeof fetchMe>>) => {
+      const nextBawahan = res.bawahan ?? [];
+      const nextAtasan = res.atasan_langsung ?? res.atasan ?? [];
+      const nextHakAkses = res.hak_akses ?? null;
+      const nextLemburAktif = resolusiLemburAktif(
+        res.lembur_aktif,
+        nextHakAkses,
+      );
+
+      setUserState((prev) => {
+        if (prev && prev.id !== res.user.id) {
+          invalidateAllSharedQueries();
+        }
+        return res.user;
+      });
+      setLokasi(res.lokasi);
+      setBawahan(nextBawahan);
+      setAtasan(nextAtasan);
+      setHakAkses(nextHakAkses);
+      setLemburAktif(nextLemburAktif);
+
+      writeAuthShellCache({
+        user: res.user,
+        lokasi: res.lokasi,
+        bawahan: nextBawahan,
+        atasan: nextAtasan,
+        hakAkses: nextHakAkses,
+        lemburAktif: nextLemburAktif,
+      });
+    },
+    [],
+  );
+
   const refreshAuth = useCallback(async () => {
     try {
       const res = await fetchMe();
       if (res.sukses) {
-        setUser(res.user);
-        setLokasi(res.lokasi);
-        setBawahan(res.bawahan ?? []);
-        setAtasan(res.atasan_langsung ?? res.atasan ?? []);
-        setHakAkses(res.hak_akses ?? null);
-        setLemburAktif(resolusiLemburAktif(res.lembur_aktif, res.hak_akses));
+        applyMeResponse(res);
       }
     } catch {
       // Abaikan kegagalan jaringan sementara saat sinkronisasi ulang
     }
-  }, []);
+  }, [applyMeResponse]);
 
   useEffect(() => {
-    if (window.location.pathname === "/login") return;
+    if (isPublicAuthPath()) return;
 
     let aktif = true;
+
+    // Hilangkan waterfall /me -> /dashboard pada halaman utama: mulai prefetch
+    // /dashboard secara paralel (aman karena server tetap memvalidasi HttpOnly cookie).
+    if (window.location.pathname === "/") {
+      prefetchSharedQuery("dashboard", getDashboard).catch(() => {});
+    }
+
     fetchMe()
       .then((res) => {
         if (!aktif) return;
         if (res.sukses) {
-          setUser(res.user);
-          setLokasi(res.lokasi);
-          setBawahan(res.bawahan ?? []);
-          setAtasan(res.atasan_langsung ?? res.atasan ?? []);
-          setHakAkses(res.hak_akses ?? null);
-          setLemburAktif(resolusiLemburAktif(res.lembur_aktif, res.hak_akses));
+          applyMeResponse(res);
+        } else {
+          clearAuthShellCache();
+          invalidateAllSharedQueries();
+          setUser(null);
         }
       })
       .catch(() => {
-        if (aktif) setUser(null);
+        if (aktif) {
+          clearAuthShellCache();
+          invalidateAllSharedQueries();
+          setUser(null);
+        }
       })
       .finally(() => {
         if (aktif) setLoading(false);
@@ -122,17 +200,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       aktif = false;
     };
-  }, []);
+  }, [applyMeResponse, setUser]);
 
   const logout = async () => {
-    await apiLogout();
-    invalidateDashboardQueries();
-    setUser(null);
-    setLokasi(null);
-    setBawahan([]);
-    setAtasan([]);
-    setHakAkses(null);
-    navigate("/login");
+    try {
+      await apiLogout();
+    } finally {
+      clearAuthShellCache();
+      invalidateAllSharedQueries();
+      setUser(null);
+      setLokasi(null);
+      setBawahan([]);
+      setAtasan([]);
+      setHakAkses(null);
+      navigate("/login");
+    }
   };
 
   const value: AuthContextType = {

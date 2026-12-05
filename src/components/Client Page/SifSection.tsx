@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import {
   BiCalendar,
   BiCalendarEdit,
@@ -24,19 +24,27 @@ import { getPendingLeavesCount } from "../../utils/api/Leave";
 import { getLemburMenungguTotal } from "../../utils/api/Lembur";
 import { getPerubahanJadwalMenungguTotal } from "../../utils/api/PerubahanJadwal";
 import { getLupaAbsenMenungguTotal } from "../../utils/api/LupaAbsen";
-import { getRingkasanSimrsDokter } from "../../utils/api/SimrsDokter";
+import {
+  getRingkasanSimrsDokter,
+  type SimrsDokterRingkasanResponse,
+} from "../../utils/api/SimrsDokter";
 import Skeleton from "../Skeleton";
-import RekapBulananModal from "./RekapBulananModal";
-import RekapLogbookModal from "./RekapLogbookModal";
-import MappingSimrsModal from "./MappingSimrsModal";
-import PoliHariIniModal from "./PoliHariIniModal";
-import PasienRanapModal from "./PasienRanapModal";
-import KonsultasiMedikModal from "./KonsultasiMedikModal";
 import { prefetchRoute } from "../../routes/prefetchRoutes";
 import useSharedQuery, {
   getCachedSharedQuery,
+  getStaleSharedQuery,
+  invalidateSharedQuery,
+  prefetchSharedQuery,
+  seedSharedQuery,
 } from "../../hooks/useSharedQuery";
 import type { ApprovalTotals } from "../../utils/api/Dashboard";
+
+const RekapBulananModal = lazy(() => import("./RekapBulananModal"));
+const RekapLogbookModal = lazy(() => import("./RekapLogbookModal"));
+const MappingSimrsModal = lazy(() => import("./MappingSimrsModal"));
+const PoliHariIniModal = lazy(() => import("./PoliHariIniModal"));
+const PasienRanapModal = lazy(() => import("./PasienRanapModal"));
+const KonsultasiMedikModal = lazy(() => import("./KonsultasiMedikModal"));
 
 interface ShiftInfo {
   id: number;
@@ -85,17 +93,23 @@ export default function SifSection({
   const [showPoliHariIni, setShowPoliHariIni] = useState(false);
   const [showPasienRanap, setShowPasienRanap] = useState(false);
   const [showKonsultasiMedik, setShowKonsultasiMedik] = useState(false);
-  const [simrsCounts, setSimrsCounts] = useState({
-    poli_belum: 0,
-    pasien_ranap: 0,
-    konsultasi_belum: 0,
+  const [simrsCounts, setSimrsCounts] = useState(() => {
+    const cached =
+      getStaleSharedQuery<SimrsDokterRingkasanResponse>("simrs_ringkasan");
+    return {
+      poli_belum: cached?.sukses ? (cached.poli_belum ?? 0) : 0,
+      pasien_ranap: cached?.sukses ? (cached.pasien_ranap ?? 0) : 0,
+      konsultasi_belum: cached?.sukses ? (cached.konsultasi_belum ?? 0) : 0,
+    };
   });
 
   const refreshRingkasanSimrs = useCallback(() => {
     if (!isDokter) return;
+    invalidateSharedQuery("simrs_ringkasan");
     getRingkasanSimrsDokter()
       .then((res) => {
         if (res.sukses) {
+          seedSharedQuery("simrs_ringkasan", res);
           setSimrsCounts({
             poli_belum: res.poli_belum ?? 0,
             pasien_ranap: res.pasien_ranap ?? 0,
@@ -115,7 +129,7 @@ export default function SifSection({
   useEffect(() => {
     if (deferFetch || !isDokter) return;
     let aktif = true;
-    getRingkasanSimrsDokter()
+    prefetchSharedQuery("simrs_ringkasan", getRingkasanSimrsDokter, 60_000)
       .then((res) => {
         if (!aktif) return;
         if (res.sukses) {
@@ -563,32 +577,34 @@ export default function SifSection({
         </div>
       </section>
 
-      <RekapBulananModal
-        key={showRekapBulanan ? "open" : "closed"}
-        isOpen={showRekapBulanan}
-        bawahan={daftarBawahan}
-        onClose={() => setShowRekapBulanan(false)}
-      />
+      <Suspense fallback={null}>
+        {showRekapBulanan && (
+          <RekapBulananModal
+            isOpen={showRekapBulanan}
+            bawahan={daftarBawahan}
+            onClose={() => setShowRekapBulanan(false)}
+          />
+        )}
 
-      <RekapLogbookModal
-        key={showRekapLogbook ? "logbook-open" : "logbook-closed"}
-        isOpen={showRekapLogbook}
-        bawahan={daftarBawahanLain}
-        bisaVerifikasi={Boolean(hakAkses?.verifikasi_logbook)}
-        onClose={() => setShowRekapLogbook(false)}
-      />
+        {showRekapLogbook && (
+          <RekapLogbookModal
+            isOpen={showRekapLogbook}
+            bawahan={daftarBawahanLain}
+            bisaVerifikasi={Boolean(hakAkses?.verifikasi_logbook)}
+            onClose={() => setShowRekapLogbook(false)}
+          />
+        )}
 
-      <MappingSimrsModal
-        key={showMappingSimrs ? "mapping-open" : "mapping-closed"}
-        isOpen={showMappingSimrs}
-        onClose={() => setShowMappingSimrs(false)}
-        onSaved={refreshRingkasanSimrs}
-      />
+        {showMappingSimrs && (
+          <MappingSimrsModal
+            isOpen={showMappingSimrs}
+            onClose={() => setShowMappingSimrs(false)}
+            onSaved={refreshRingkasanSimrs}
+          />
+        )}
 
-      {isDokter && (
-        <>
+        {isDokter && showPoliHariIni && (
           <PoliHariIniModal
-            key={showPoliHariIni ? "poli-open" : "poli-closed"}
             isOpen={showPoliHariIni}
             onClose={() => {
               setShowPoliHariIni(false);
@@ -596,9 +612,10 @@ export default function SifSection({
             }}
             onOpenMapping={() => setShowMappingSimrs(true)}
           />
+        )}
 
+        {isDokter && showPasienRanap && (
           <PasienRanapModal
-            key={showPasienRanap ? "ranap-open" : "ranap-closed"}
             isOpen={showPasienRanap}
             onClose={() => {
               setShowPasienRanap(false);
@@ -606,16 +623,17 @@ export default function SifSection({
             }}
             onOpenMapping={() => setShowMappingSimrs(true)}
           />
+        )}
 
+        {isDokter && showKonsultasiMedik && (
           <KonsultasiMedikModal
-            key={showKonsultasiMedik ? "konsul-open" : "konsul-closed"}
             isOpen={showKonsultasiMedik}
             onClose={() => setShowKonsultasiMedik(false)}
             onOpenMapping={() => setShowMappingSimrs(true)}
             onAnswered={refreshRingkasanSimrs}
           />
-        </>
-      )}
+        )}
+      </Suspense>
     </section>
   );
 }

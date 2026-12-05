@@ -7,7 +7,7 @@ export const getAbsenSesi = async (): Promise<{
   expires_in: number;
   server_time: number;
 }> => {
-  const res = await api.get("/absen/sesi");
+  const res = await api.get("/absen/sesi", { timeout: 8_000 });
   return res.data;
 };
 
@@ -18,10 +18,12 @@ export const absen = async (data: {
   akurasi?: number;
   foto?: string;
   nonce?: string;
+  client_request_id?: string;
   gps_samples?: GpsSample[];
   gps_anomali?: string[];
 }) => {
-  const response = await api.post("/absen", data);
+  // Timeout lebih longgar (45 detik) untuk upload foto selfie di jaringan 2G/3G
+  const response = await api.post("/absen", data, { timeout: 45_000 });
   return response.data;
 };
 
