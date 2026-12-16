@@ -84,8 +84,48 @@ export const rekapBawahanPdf = async (
   return res.data;
 };
 
-export const getJadwalBulanan = async (bulan: number, tahun: number) => {
+export type JadwalMingguanItem = {
+  tanggal: string;
+  hari: string;
+  shift: {
+    id: number;
+    kategori: string;
+    jam_masuk: string;
+    jam_pulang: string;
+  } | null;
+};
+
+export type JadwalMingguanRes = {
+  sukses: boolean;
+  periode?: { mulai: string; sampai: string };
+  data?: JadwalMingguanItem[];
+};
+
+export const getJadwalMingguan = async (
+  mulai?: string,
+): Promise<JadwalMingguanRes> => {
+  const res = await api.get("/jadwal/mingguan", {
+    params: mulai ? { mulai } : undefined,
+  });
+  return res.data;
+};
+
+export const getJadwalBulanan = async (
+  bulan: number,
+  tahun: number,
+): Promise<JadwalMingguanRes> => {
   const res = await api.get("/jadwal/bulanan", { params: { bulan, tahun } });
+  return res.data;
+};
+
+export const jadwalSayaPdf = async (
+  bulan: number,
+  tahun: number,
+): Promise<Blob> => {
+  const res = await api.get("/jadwal/pdf", {
+    params: { bulan, tahun },
+    responseType: "blob",
+  });
   return res.data;
 };
 

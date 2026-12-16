@@ -1,5 +1,15 @@
+import { useCallback, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { GetGreeting, GetRandomGreeting } from "../../utils/DateUtils";
+import useSharedQuery from "../../hooks/useSharedQuery";
+import {
+  getJadwalMingguan,
+  type JadwalMingguanRes,
+} from "../../utils/api/Attendence";
+import {
+  GetGreeting,
+  GetRandomGreeting,
+  GetTomorrowKey,
+} from "../../utils/DateUtils";
 import Skeleton from "../Skeleton";
 
 type props = {
@@ -8,6 +18,7 @@ type props = {
   isDokter?: boolean;
   sesi?: number;
   loading?: boolean;
+  deferFetch?: boolean;
 };
 
 export default function HeroCard({
@@ -16,19 +27,49 @@ export default function HeroCard({
   isDokter,
   sesi,
   loading,
+  deferFetch = false,
 }: props) {
   const { user } = useAuth();
+  const [greetingSeed] = useState(() => Math.floor(Math.random() * 1000));
+  const tomorrowKey = GetTomorrowKey();
+  const fetchTomorrowSchedule = useCallback(
+    () => getJadwalMingguan(tomorrowKey),
+    [tomorrowKey],
+  );
+  const { data: jadwalBesokRes } = useSharedQuery<JadwalMingguanRes>(
+    `jadwal_besok_${tomorrowKey}`,
+    fetchTomorrowSchedule,
+    {
+      enabled: !isDokter && !deferFetch && Boolean(user),
+      ttl: 5 * 60_000,
+    },
+  );
+
+  const tomorrowShift =
+    !isDokter && jadwalBesokRes?.sukses
+      ? (jadwalBesokRes.data?.find((d) => d.tanggal === tomorrowKey)?.shift ??
+        null)
+      : undefined;
+
+  const motivationalGreeting = GetRandomGreeting({
+    tomorrowShift,
+    hasPulang: Boolean(pulang),
+    seed: greetingSeed,
+  });
   return (
     <>
       <section className="px-4 sm:px-6 pt-4 pb-2">
         <div className="flex flex-col rounded-2xl bg-blue-600 p-4 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <h1 className="text-2xl sm:text-3xl font-bold leading-tight text-white break-words">
-                {GetGreeting()}, {user?.nama_lengkap}
+              <p className="text-base sm:text-lg font-semibold text-blue-100">
+                {GetGreeting()},
+              </p>
+              <h1 className="mt-0.5 text-xl sm:text-2xl font-bold leading-tight text-white break-words">
+                {user?.nama_lengkap}
               </h1>
-              <p className="mt-1 text-sm text-blue-200">
-                {GetRandomGreeting()}
+              <p className="mt-2 text-xs sm:text-sm leading-relaxed text-blue-100/95">
+                {motivationalGreeting}
               </p>
             </div>
             {isDokter && (sesi ?? 0) > 0 && (

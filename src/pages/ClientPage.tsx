@@ -271,6 +271,7 @@ export default function ClientPage() {
         isDokter={isDokter}
         sesi={todaySession.sessions.length}
         loading={loadingToday}
+        deferFetch={!dashboardSettled}
       />
       {/* logbook section */}
       <LogBookSection

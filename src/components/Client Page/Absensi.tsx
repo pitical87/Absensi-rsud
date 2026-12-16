@@ -1,10 +1,84 @@
 import { CiLock, CiLogin, CiLogout } from "react-icons/ci";
 import { FaCalendarCheck, FaCalendarXmark } from "react-icons/fa6";
 import { HiOutlineExclamationCircle } from "react-icons/hi";
-import { IoDocumentTextOutline, IoMoonOutline } from "react-icons/io5";
+import {
+  IoCloudOutline,
+  IoDocumentTextOutline,
+  IoMoonOutline,
+  IoPartlySunnyOutline,
+  IoRainyOutline,
+  IoSunnyOutline,
+  IoThunderstormOutline,
+} from "react-icons/io5";
 import { LuInfo } from "react-icons/lu";
 import { useNavigate } from "react-router";
+import { useAuth } from "../../context/AuthContext";
+import useTomorrowWeather from "../../hooks/useTomorrowWeather";
 import { prefetchRoute } from "../../routes/prefetchRoutes";
+import type { WeatherCategory } from "../../utils/weatherForecast";
+
+const WEATHER_THEMES: Record<
+  WeatherCategory,
+  {
+    container: string;
+    iconBox: string;
+    title: string;
+    text: string;
+  }
+> = {
+  thunderstorm: {
+    container: "bg-white border-gray-300",
+    iconBox: "bg-indigo-50 text-indigo-600",
+    title: "text-indigo-700",
+    text: "text-gray-600",
+  },
+  rain: {
+    container: "bg-white border-gray-300",
+    iconBox: "bg-sky-50 text-sky-600",
+    title: "text-sky-700",
+    text: "text-gray-600",
+  },
+  hot: {
+    container: "bg-white border-gray-300",
+    iconBox: "bg-amber-50 text-amber-600",
+    title: "text-amber-700",
+    text: "text-gray-600",
+  },
+  sunny: {
+    container: "bg-white border-gray-300",
+    iconBox: "bg-amber-50 text-amber-600",
+    title: "text-amber-700",
+    text: "text-gray-600",
+  },
+  cloudy: {
+    container: "bg-white border-gray-300",
+    iconBox: "bg-slate-100 text-slate-600",
+    title: "text-slate-800",
+    text: "text-gray-600",
+  },
+  fog: {
+    container: "bg-white border-gray-300",
+    iconBox: "bg-slate-100 text-slate-600",
+    title: "text-slate-800",
+    text: "text-gray-600",
+  },
+};
+
+function renderWeatherIcon(category: WeatherCategory) {
+  switch (category) {
+    case "thunderstorm":
+      return <IoThunderstormOutline />;
+    case "rain":
+      return <IoRainyOutline />;
+    case "hot":
+      return <IoSunnyOutline />;
+    case "sunny":
+      return <IoPartlySunnyOutline />;
+    case "cloudy":
+    case "fog":
+      return <IoCloudOutline />;
+  }
+}
 
 function getYesterdayKey(): string {
   const d = new Date();
@@ -51,11 +125,24 @@ export default function Absensi({
   jumlahAlpa = 0,
 }: props) {
   const navigate = useNavigate();
+  const { lokasi } = useAuth();
   const adaSesiTerbuka = !!openSession;
   const adaSesiAktif = adaSesiTerbuka && !sesiTerlupakan;
   const tidakAdaJadwal = ready && !loading && !isDokter && !hasSchedule;
   const tampilInfoTanpaJadwal =
     tidakAdaJadwal && !hasLeave && !adaSesiAktif && !hasMasuk;
+
+  const isAbsensiLengkap =
+    ready &&
+    !loading &&
+    !hasLeave &&
+    !sesiTerlupakan &&
+    !adaSesiAktif &&
+    !isDokter &&
+    hasMasuk;
+
+  const { weather: tomorrowWeather, loading: loadingWeather } =
+    useTomorrowWeather(isAbsensiLengkap, lokasi?.lat, lokasi?.lng);
 
   // Default disabled: tombol hanya aktif setelah seluruh pengecekan selesai & memenuhi syarat
   const canMasuk =
@@ -93,8 +180,14 @@ export default function Absensi({
                 ? "Silakan klik absen masuk untuk sesi berikutnya."
                 : "Silakan klik absen masuk."
               : hasMasuk
-                ? "Absensi hari ini sudah lengkap."
+                ? loadingWeather
+                  ? "Memuat perkiraan cuaca besok..."
+                  : "Absensi hari ini sudah lengkap."
                 : "Silakan klik absen masuk.";
+
+  const weatherTheme = tomorrowWeather
+    ? WEATHER_THEMES[tomorrowWeather.category]
+    : null;
 
   const infoBarLocked = loading || !ready || hasLeave || sesiTerlupakan || (!canMasuk && !canPulang);
 
@@ -176,21 +269,39 @@ export default function Absensi({
             </div>
           </div>
         )}
-        {tampilInfoBar && (
-          <div
-            className={`bg-white border flex font-semibold items-center gap-2 w-full rounded-xl p-3 text-xs ${
-              !loading && !ready
-                ? "border-red-200 text-red-600"
-                : "border-gray-300 text-blue-500"
-            }`}>
-            {infoBarLocked ? (
-              <CiLock className="text-sm font-semibold shrink-0" />
-            ) : (
-              <LuInfo className="text-sm font-semibold shrink-0" />
-            )}
-            <span>{infoBarText}</span>
-          </div>
-        )}
+        {tampilInfoBar &&
+          (isAbsensiLengkap && tomorrowWeather && weatherTheme ? (
+            <div
+              role="status"
+              className={`w-full rounded-xl border p-3 flex items-start gap-3 ${weatherTheme.container}`}>
+              <div
+                className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-lg ${weatherTheme.iconBox}`}>
+                {renderWeatherIcon(tomorrowWeather.category)}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span
+                  className={`font-semibold text-xs sm:text-sm ${weatherTheme.title}`}>
+                  {tomorrowWeather.headline}
+                </span>
+                <span className={`text-xs leading-snug ${weatherTheme.text}`}>
+                  {tomorrowWeather.advice}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={`bg-white border flex font-semibold items-center gap-2 w-full rounded-xl p-3 text-xs ${!loading && !ready
+                  ? "border-red-200 text-red-600"
+                  : "border-gray-300 text-blue-500"
+                }`}>
+              {infoBarLocked ? (
+                <CiLock className="text-sm font-semibold shrink-0" />
+              ) : (
+                <LuInfo className="text-sm font-semibold shrink-0" />
+              )}
+              <span>{infoBarText}</span>
+            </div>
+          ))}
         {ready && !loading && lintasHari && (
           <div
             className="w-full rounded-xl bg-indigo-50 border border-indigo-200 p-3
