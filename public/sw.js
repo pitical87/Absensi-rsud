@@ -42,9 +42,23 @@ async function trimCache(cacheName, maxEntries) {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
+  if (req.cache === "only-if-cached" && req.mode !== "same-origin") return;
 
-  const url = new URL(req.url);
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch {
+    return;
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
   if (url.origin !== self.location.origin) return;
+  if (
+    self.location.hostname === "localhost" ||
+    self.location.hostname === "127.0.0.1"
+  ) {
+    return;
+  }
   if (url.pathname.startsWith("/api/")) return;
 
   const isMediapipe = url.pathname.startsWith("/mediapipe/");
@@ -60,18 +74,22 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(req);
       if (cached) return cached;
 
-      const response = await fetch(req);
-      if (response && response.ok && response.type === "basic") {
-        cache
-          .put(req, response.clone())
-          .then(() => {
-            if (!isMediapipe) {
-              return trimCache(ASSETS_CACHE, MAX_ASSETS_ENTRIES);
-            }
-          })
-          .catch(() => {});
+      try {
+        const response = await fetch(req);
+        if (response && response.ok && response.type === "basic") {
+          cache
+            .put(req, response.clone())
+            .then(() => {
+              if (!isMediapipe) {
+                return trimCache(ASSETS_CACHE, MAX_ASSETS_ENTRIES);
+              }
+            })
+            .catch(() => {});
+        }
+        return response;
+      } catch {
+        return new Response("", { status: 503, statusText: "Offline" });
       }
-      return response;
     }),
   );
 });

@@ -32,6 +32,8 @@ export default function HeroCard({
   const { user } = useAuth();
   const [greetingSeed] = useState(() => Math.floor(Math.random() * 1000));
   const tomorrowKey = GetTomorrowKey();
+  const hourNow = new Date().getHours();
+  const butuhJadwalBesok = Boolean(pulang) || hourNow >= 15 || hourNow < 4;
   const fetchTomorrowSchedule = useCallback(
     () => getJadwalMingguan(tomorrowKey),
     [tomorrowKey],
@@ -40,8 +42,8 @@ export default function HeroCard({
     `jadwal_besok_${tomorrowKey}`,
     fetchTomorrowSchedule,
     {
-      enabled: !isDokter && !deferFetch && Boolean(user),
-      ttl: 5 * 60_000,
+      enabled: !isDokter && !deferFetch && Boolean(user) && butuhJadwalBesok,
+      ttl: 15 * 60_000,
     },
   );
 

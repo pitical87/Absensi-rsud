@@ -31,6 +31,16 @@ const BULAN_ID = [
   "Desember",
 ];
 
+async function isValidPdfBlob(blob: Blob): Promise<boolean> {
+  if (!(blob instanceof Blob) || blob.size < 4) return false;
+  try {
+    const header = await blob.slice(0, 4).text();
+    return header === "%PDF";
+  } catch {
+    return false;
+  }
+}
+
 async function bacaPesanErrorBlob(err: unknown): Promise<string | null> {
   const data = (err as { response?: { data?: unknown } })?.response?.data;
   if (data instanceof Blob) {
@@ -103,10 +113,11 @@ export default function TopNavbar() {
     const link = document.createElement("a");
     link.href = url;
     link.download = filename;
+    link.rel = "noopener";
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
 
   const handleCetakRekap = async () => {
@@ -129,30 +140,41 @@ export default function TopNavbar() {
     setLoadingUnduh(true);
     try {
       const bulanPad = String(bulan).padStart(2, "0");
-      let blob: Blob;
+      let blob: Blob | null = null;
+      let perluFallback = false;
+
       try {
-        blob = await jadwalSayaPdf(bulan, tahun);
+        const candidate = await jadwalSayaPdf(bulan, tahun);
+        if (await isValidPdfBlob(candidate)) {
+          blob = candidate;
+        } else {
+          perluFallback = true;
+        }
       } catch (err: unknown) {
-        if (axios.isAxiosError(err) && err.response?.status === 404) {
-          const res = await getJadwalBulanan(bulan, tahun);
-          if (!res.sukses || !res.data) {
-            throw new Error("Data jadwal bulanan gagal dimuat.", {
-              cause: err,
-            });
-          }
-          blob = buildJadwalFallbackPdfBlob({
-            bulan,
-            tahun,
-            namaPegawai: user?.nama_lengkap ?? "-",
-            nip: user?.nip,
-            unitKerja: user?.sub_unit?.nama ?? user?.unit_kerja?.nama,
-            jabatan: user?.jabatan?.nama ?? user?.profesi?.nama,
-            rows: res.data,
-          });
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+        if (status === 404 || status === 405 || status === 501) {
+          perluFallback = true;
         } else {
           throw err;
         }
       }
+
+      if (perluFallback || !blob) {
+        const res = await getJadwalBulanan(bulan, tahun);
+        if (!res.sukses || !res.data) {
+          throw new Error("Data jadwal bulanan gagal dimuat.");
+        }
+        blob = buildJadwalFallbackPdfBlob({
+          bulan,
+          tahun,
+          namaPegawai: user?.nama_lengkap ?? "-",
+          nip: user?.nip,
+          unitKerja: user?.sub_unit?.nama ?? user?.unit_kerja?.nama,
+          jabatan: user?.jabatan?.nama ?? user?.profesi?.nama,
+          rows: res.data,
+        });
+      }
+
       unduhBlob(blob, `jadwal-shift-${tahun}-${bulanPad}.pdf`);
       toast.success("PDF jadwal shift berhasil diunduh.");
       setActiveModal(null);

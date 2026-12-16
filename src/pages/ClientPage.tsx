@@ -85,6 +85,18 @@ export default function ClientPage() {
           seedSharedQuery("dashboard", res);
           if (res.status) seedSharedQuery("status", res.status);
           if (res.jadwal) seedSharedQuery("jadwal", res.jadwal);
+          if (res.jadwal_besok?.sukses && res.jadwal_besok.tanggal) {
+            seedSharedQuery(`jadwal_besok_${res.jadwal_besok.tanggal}`, {
+              sukses: true,
+              data: [
+                {
+                  tanggal: res.jadwal_besok.tanggal,
+                  hari: "",
+                  shift: res.jadwal_besok.shift,
+                },
+              ],
+            });
+          }
           if (res.riwayat) seedSharedQuery("riwayat", res.riwayat);
           if (res.izin_today) seedSharedQuery("izin_today", res.izin_today);
           if (res.lupa_absen) seedSharedQuery("lupa_absen_cek", res.lupa_absen);

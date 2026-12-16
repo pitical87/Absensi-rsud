@@ -36,6 +36,16 @@ export type DashboardResponse = {
     } | null;
     izinkan_pilih?: boolean;
   } | null;
+  jadwal_besok?: {
+    sukses: boolean;
+    tanggal: string;
+    shift: {
+      id: number;
+      kategori: string;
+      jam_masuk: string;
+      jam_pulang: string;
+    } | null;
+  } | null;
   riwayat: {
     sukses: boolean;
     riwayat: Array<{
