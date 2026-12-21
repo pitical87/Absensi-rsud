@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { HeroThemeKey } from "../types/TemaType";
 
 export type User = {
   id: number;
@@ -73,6 +74,8 @@ export type AuthContextType = {
   setHakAkses: (hakAkses: HakAkses | null) => void;
   lemburAktif: boolean;
   setLemburAktif: (aktif: boolean) => void;
+  temaAplikasi: HeroThemeKey;
+  setTemaAplikasi: (tema: HeroThemeKey) => void;
   can: (permission: Permission) => boolean;
   refreshAuth: () => Promise<void>;
 };

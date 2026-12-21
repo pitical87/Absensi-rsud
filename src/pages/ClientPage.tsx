@@ -33,6 +33,7 @@ import {
   isShiftLintasHari,
 } from "../utils/DateUtils";
 import { prefetchMainMenus } from "../routes/prefetchRoutes";
+import { normalizeHeroTheme } from "../types/TemaType";
 
 const RecentPresents = lazy(
   () => import("../components/Client Page/RecentPresents"),
@@ -70,7 +71,7 @@ export default function ClientPage() {
   const [activeBottomTab, setActiveBottomTab] = useState<
     "statistik" | "riwayat" | "teladan"
   >("statistik");
-  const { isDokter, can, lemburAktif } = useAuth();
+  const { isDokter, can, lemburAktif, setTemaAplikasi } = useAuth();
 
   // Muat seluruh ringkasan dashboard dalam 1 request agregat agar menghemat
   // round-trip jaringan; otomatis bergabung ke prefetch paralel dari AuthProvider
@@ -83,6 +84,9 @@ export default function ClientPage() {
         if (!aktif) return;
         if (res?.sukses) {
           seedSharedQuery("dashboard", res);
+          if (typeof res.tema_aplikasi === "string") {
+            setTemaAplikasi(normalizeHeroTheme(res.tema_aplikasi));
+          }
           if (res.status) seedSharedQuery("status", res.status);
           if (res.jadwal) seedSharedQuery("jadwal", res.jadwal);
           if (res.jadwal_besok?.sukses && res.jadwal_besok.tanggal) {
@@ -115,7 +119,7 @@ export default function ClientPage() {
     return () => {
       aktif = false;
     };
-  }, [dashboardSettled]);
+  }, [dashboardSettled, setTemaAplikasi]);
 
   const canKelolaJadwal = can("jadwal.kelola");
   const canApproveIzin = can("approve.izin");

@@ -7,6 +7,7 @@ import { FiArrowRight, FiLock, FiMail, FiX } from "react-icons/fi";
 import toast from "react-hot-toast";
 import LogoWarna from "../assets/logo_white.svg?react";
 import Spinner from "../components/Spinner";
+import { normalizeHeroTheme } from "../types/TemaType";
 
 type ApiErrorShape = { response?: { data?: { pesan?: string } } };
 
@@ -23,6 +24,7 @@ export default function LoginPage() {
     setAtasan,
     setHakAkses,
     setLemburAktif,
+    setTemaAplikasi,
   } = useAuth();
 
   const [showForgetForm, setShowForgetForm] = useState(false);
@@ -38,6 +40,7 @@ export default function LoginPage() {
       setBawahan(res.bawahan ?? []);
       setAtasan(res.atasan_langsung ?? res.atasan ?? []);
       setHakAkses(res.hak_akses ?? null);
+      setTemaAplikasi(normalizeHeroTheme(res.tema_aplikasi));
       if (typeof res.lembur_aktif === "boolean") {
         setLemburAktif(res.lembur_aktif);
       } else if (res.hak_akses) {

@@ -43,6 +43,122 @@ body {
   contain-intrinsic-size: auto 88px;
 }
 
+.hero-particle-layer {
+  display: none;
+  pointer-events: none;
+  user-select: none;
+  touch-action: none;
+  contain: layout paint style;
+  container-type: size;
+}
+
+.hero-particle-layer * {
+  pointer-events: none;
+}
+
+.hero-snow-dot {
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ffffff 0%,
+    rgba(240, 249, 255, 0.92) 60%,
+    rgba(191, 219, 254, 0.4) 100%
+  );
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-particle-layer {
+    display: block;
+  }
+
+  .hero-particle {
+    position: absolute;
+    will-change: transform, opacity;
+  }
+
+  .hero-particle-fall {
+    top: -1rem;
+    animation: hero-particle-fall var(--hero-fall-duration, 6s) linear
+      var(--hero-delay, 0s) infinite;
+  }
+
+  .hero-particle-rise {
+    bottom: -1.25rem;
+    animation: hero-particle-rise var(--hero-fall-duration, 7.5s) linear
+      var(--hero-delay, 0s) infinite;
+  }
+
+  .hero-particle-inner {
+    display: block;
+    will-change: transform;
+    animation: hero-particle-sway var(--hero-sway-duration, 3.2s) ease-in-out
+      var(--hero-sway-delay, 0s) infinite alternate;
+  }
+
+  .hero-twinkle {
+    will-change: opacity;
+    animation: hero-twinkle var(--twinkle-duration, 3.5s) ease-in-out
+      var(--twinkle-delay, 0s) infinite alternate;
+  }
+}
+
+@keyframes hero-particle-fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--hero-opacity, 0.75);
+  }
+  86% {
+    opacity: var(--hero-opacity, 0.75);
+  }
+  100% {
+    transform: translate3d(0, 340px, 0);
+    transform: translate3d(0, calc(100cqh + 1.5rem), 0);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-particle-rise {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--hero-opacity, 0.8);
+  }
+  84% {
+    opacity: var(--hero-opacity, 0.8);
+  }
+  100% {
+    transform: translate3d(0, -340px, 0);
+    transform: translate3d(0, calc((100cqh + 1.5rem) * -1), 0);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-particle-sway {
+  0% {
+    transform: translate3d(calc(var(--hero-sway, 12px) * -1), 0, 0)
+      rotate(0deg);
+  }
+  100% {
+    transform: translate3d(var(--hero-sway, 12px), 0, 0)
+      rotate(var(--hero-rotate, 0deg));
+  }
+}
+
+@keyframes hero-twinkle {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 @media print {
   * {
     -webkit-print-color-adjust: exact;

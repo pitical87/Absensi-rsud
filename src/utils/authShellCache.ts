@@ -4,6 +4,7 @@ import type {
   Lokasi,
   User,
 } from "../context/AuthContext";
+import { normalizeHeroTheme, type HeroThemeKey } from "../types/TemaType";
 
 /**
  * Snapshot ringan khusus UI shell di sessionStorage (terisolasi per tab &
@@ -27,6 +28,7 @@ export type AuthShellSnapshot = {
   atasan: Bawahan[];
   hakAkses: HakAkses | null;
   lemburAktif: boolean;
+  temaAplikasi: HeroThemeKey;
 };
 
 export function readAuthShellCache(): AuthShellSnapshot | null {
@@ -56,6 +58,7 @@ export function readAuthShellCache(): AuthShellSnapshot | null {
       hakAkses: parsed.hakAkses ?? null,
       lemburAktif:
         typeof parsed.lemburAktif === "boolean" ? parsed.lemburAktif : true,
+      temaAplikasi: normalizeHeroTheme(parsed.temaAplikasi),
     };
   } catch {
     return null;

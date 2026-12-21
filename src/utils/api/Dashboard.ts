@@ -10,6 +10,7 @@ export type ApprovalTotals = {
 
 export type DashboardResponse = {
   sukses: boolean;
+  tema_aplikasi?: string;
   status: {
     sukses: boolean;
     absen_masuk: {

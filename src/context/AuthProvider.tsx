@@ -14,6 +14,7 @@ import {
   readAuthShellCache,
   writeAuthShellCache,
 } from "../utils/authShellCache";
+import { normalizeHeroTheme, type HeroThemeKey } from "../types/TemaType";
 import {
   AuthContext,
   type AuthContextType,
@@ -85,6 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [lemburAktif, setLemburAktif] = useState(
     () => initialShell?.lemburAktif ?? true,
   );
+  const [temaAplikasi, setTemaAplikasi] = useState<HeroThemeKey>(
+    () => initialShell?.temaAplikasi ?? "default",
+  );
 
   const can = useCallback(
     (permission: Permission) => {
@@ -128,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         res.lembur_aktif,
         nextHakAkses,
       );
+      const nextTemaAplikasi = normalizeHeroTheme(res.tema_aplikasi);
 
       setUserState((prev) => {
         if (prev && prev.id !== res.user.id) {
@@ -140,6 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAtasan(nextAtasan);
       setHakAkses(nextHakAkses);
       setLemburAktif(nextLemburAktif);
+      setTemaAplikasi(nextTemaAplikasi);
 
       writeAuthShellCache({
         user: res.user,
@@ -148,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         atasan: nextAtasan,
         hakAkses: nextHakAkses,
         lemburAktif: nextLemburAktif,
+        temaAplikasi: nextTemaAplikasi,
       });
     },
     [],
@@ -213,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setBawahan([]);
       setAtasan([]);
       setHakAkses(null);
+      setTemaAplikasi("default");
       navigate("/login");
     }
   };
@@ -236,6 +244,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setHakAkses,
     lemburAktif,
     setLemburAktif,
+    temaAplikasi,
+    setTemaAplikasi,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
