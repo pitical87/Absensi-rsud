@@ -240,14 +240,14 @@ export default function LogBookRiwayat({ open, refreshKey, onClose }: Props) {
                         <button
                           type="button"
                           onClick={() => startEdit(e)}
-                          className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100">
+                          className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 active:scale-95">
                           <LuPenLine className="text-sm" />
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(e.id)}
-                          className="flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-500 transition hover:bg-red-50">
+                          className="flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-500 transition hover:bg-red-50 active:scale-95">
                           <MdDeleteForever className="text-sm" />
                           Hapus
                         </button>
@@ -264,7 +264,7 @@ export default function LogBookRiwayat({ open, refreshKey, onClose }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+              className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.98]">
               Tutup
             </button>
           </div>

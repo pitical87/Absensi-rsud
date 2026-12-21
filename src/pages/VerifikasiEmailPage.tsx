@@ -159,7 +159,7 @@ export default function VerifikasiEmailPage() {
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </div>
@@ -262,7 +262,7 @@ export default function VerifikasiEmailPage() {
                   <button
                     type="button"
                     onClick={cekStatus}
-                    className="shrink-0 flex items-center justify-center gap-2 rounded-xl border border-blue-300 bg-white px-4 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100 active:scale-[0.98]">
+                    className="shrink-0 flex items-center justify-center gap-2 rounded-xl border border-blue-300 bg-white px-4 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100 active:scale-95">
                     <FiRefreshCw />
                     Cek Status
                   </button>

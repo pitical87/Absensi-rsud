@@ -234,14 +234,14 @@ export default function PasienRanapModal({
                     onClose();
                     onOpenMapping();
                   }}
-                  className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700">
+                  className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 active:scale-95">
                   Buka Mapping SIMRS
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => muatData(true)}
-                  className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                  className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 active:scale-95">
                   Coba Lagi
                 </button>
               )}
@@ -319,7 +319,7 @@ export default function PasienRanapModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+            className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.98]">
             Tutup
           </button>
         </div>

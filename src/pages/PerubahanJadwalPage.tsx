@@ -198,7 +198,7 @@ export default function PerubahanJadwalPage() {
             type="button"
             onClick={() => navigate("/")}
             aria-label="Kembali ke beranda"
-            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </div>
@@ -323,7 +323,7 @@ export default function PerubahanJadwalPage() {
                               ? setBuatUntuk(null)
                               : bukaForm(row.tanggal)
                           }
-                          className="flex shrink-0 items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700">
+                          className="flex shrink-0 items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 active:scale-95">
                           {buatUntuk === row.tanggal ? (
                             <FaChevronUp className="text-xs" />
                           ) : (
@@ -454,7 +454,7 @@ export default function PerubahanJadwalPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("pengajuan")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 active:scale-95">
                   <BiCalendarEdit className="text-sm" />
                   Buat Pengajuan
                 </button>

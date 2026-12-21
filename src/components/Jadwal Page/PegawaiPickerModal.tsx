@@ -104,7 +104,7 @@ export default function PegawaiPickerModal({
                     <button
                       type="button"
                       onClick={() => toggle(p.id)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition active:scale-[0.99] ${
+                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition active:scale-[0.98] ${
                         tercentang
                           ? "border-blue-400 bg-blue-50"
                           : "border-transparent hover:bg-blue-50"
@@ -155,7 +155,7 @@ export default function PegawaiPickerModal({
           <button
             type="button"
             onClick={onTutup}
-            className="w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-700 font-medium hover:bg-gray-50 transition">
+            className="w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-700 font-medium hover:bg-gray-50 transition active:scale-[0.98]">
             Tutup
           </button>
         </div>

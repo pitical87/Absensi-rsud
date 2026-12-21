@@ -43,12 +43,12 @@ export default function ConfirmModal({
         <div className="flex gap-3">
           <button
             onClick={onCancel}
-            className="flex-1 rounded-xl border border-gray-300 px-4 py-3 text-gray-700 font-medium hover:bg-gray-50 transition">
+            className="flex-1 rounded-xl border border-gray-300 px-4 py-3 text-gray-700 font-medium hover:bg-gray-50 transition active:scale-[0.96]">
             {cancelLabel}
           </button>
           <button
             onClick={onConfirm}
-            className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-white font-medium hover:bg-red-700 transition">
+            className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-white font-medium hover:bg-red-700 transition active:scale-[0.96]">
             {confirmLabel}
           </button>
         </div>

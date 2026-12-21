@@ -345,13 +345,13 @@ export default function PresentPage() {
               <button
                 type="button"
                 onClick={() => navigate("/", { replace: true })}
-                className="flex-1 rounded-xl border border-gray-300 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
+                className="flex-1 rounded-xl border border-gray-300 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 active:scale-[0.96]">
                 Beranda
               </button>
               <button
                 type="button"
                 onClick={() => setGuardRetryKey((n) => n + 1)}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-[0.96]">
                 <FiRefreshCw size={15} />
                 <span>Coba Lagi</span>
               </button>
@@ -521,7 +521,7 @@ export default function PresentPage() {
             <button
               type="button"
               onClick={() => navigate("/", { replace: true })}
-              className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
+              className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-95">
               Kembali ke Beranda
             </button>
           </div>

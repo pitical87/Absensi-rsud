@@ -188,13 +188,13 @@ export default function LogBookSimrs({ onSaved }: { onSaved: () => void }) {
           <button
             type="button"
             onClick={() => setPreset(offsetHari(-6), new Date())}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50">
+            className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 active:scale-95">
             7 Hari Terakhir
           </button>
           <button
             type="button"
             onClick={() => setPreset(awalBulan(), new Date())}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50">
+            className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 active:scale-95">
             Bulan Ini
           </button>
         </div>
@@ -216,7 +216,7 @@ export default function LogBookSimrs({ onSaved }: { onSaved: () => void }) {
           type="button"
           onClick={muat}
           disabled={loading}
-          className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+          className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
           {loading ? (
             <>
               <Spinner className="h-4 w-4" />
@@ -306,7 +306,7 @@ export default function LogBookSimrs({ onSaved }: { onSaved: () => void }) {
           type="button"
           onClick={importKeLogbook}
           disabled={selected.length === 0 || importing}
-          className="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-green-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+          className="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-green-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
           {importing ? (
             <>
               <Spinner className="h-4 w-4" />

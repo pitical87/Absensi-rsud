@@ -389,7 +389,7 @@ export default function RekapLogbookModal({
               <button
                 type="button"
                 onClick={() => setReloadKey((k) => k + 1)}
-                className="mt-2.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">
+                className="mt-2.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 active:scale-95">
                 Coba Lagi
               </button>
             </div>
@@ -404,7 +404,7 @@ export default function RekapLogbookModal({
                 <button
                   type="button"
                   onClick={() => setTanggal("")}
-                  className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100">
+                  className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 active:scale-95">
                   Tampilkan Semua Tanggal
                 </button>
               )}
@@ -454,7 +454,7 @@ export default function RekapLogbookModal({
                                   onClick={() =>
                                     handleToggleVerifikasi(isoDate, item)
                                   }
-                                  className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold transition disabled:opacity-50 ${
+                                  className={`active:scale-95 rounded-lg px-2 py-0.5 text-[11px] font-semibold transition disabled:opacity-50 ${
                                     item.is_verified
                                       ? "border border-gray-300 bg-white text-gray-600 hover:bg-gray-100"
                                       : "bg-violet-600 text-white hover:bg-violet-700"
@@ -487,7 +487,7 @@ export default function RekapLogbookModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+            className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.98]">
             Tutup
           </button>
         </div>

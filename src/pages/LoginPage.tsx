@@ -160,7 +160,7 @@ export default function LoginPage() {
             type="submit"
             disabled={loading}
             className="flex items-center justify-center bg-blue-500 text-white w-full py-3 rounded-2xl hover:bg-blue-600
-            font-bold text-md text-center">
+            font-bold text-md text-center active:scale-[0.98]">
             {loading ? <Spinner /> : "Masuk"}
           </button>
         </div>
@@ -168,7 +168,7 @@ export default function LoginPage() {
           <Link to="/register">
             <button
               type="button"
-              className="w-full rounded-2xl border border-blue-500 py-3 font-bold text-blue-600 transition hover:bg-blue-50">
+              className="w-full rounded-2xl border border-blue-500 py-3 font-bold text-blue-600 transition hover:bg-blue-50 active:scale-[0.98]">
               Daftar Akun
             </button>
           </Link>

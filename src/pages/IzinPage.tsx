@@ -303,7 +303,7 @@ export default function IzinPage() {
             type="button"
             onClick={() => navigate("/")}
             aria-label="Kembali ke beranda"
-            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </div>
@@ -575,7 +575,7 @@ export default function IzinPage() {
                   type="button"
                   onClick={removeFile}
                   aria-label="Hapus lampiran"
-                  className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-base hover:bg-red-600">
+                  className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-base hover:bg-red-600 active:scale-95">
                   <TiDelete />
                 </button>
               </div>
@@ -646,7 +646,7 @@ export default function IzinPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("pengajuan")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 active:scale-95">
                 <IoDocumentTextOutline className="text-sm" />
                 Buat Pengajuan
               </button>

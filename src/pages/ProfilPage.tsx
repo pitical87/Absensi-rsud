@@ -228,7 +228,7 @@ export default function ProfilPage() {
             type="button"
             aria-label="Kembali"
             onClick={() => navigate("/")}
-            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </div>
@@ -285,7 +285,7 @@ export default function ProfilPage() {
                 type="button"
                 aria-label="Batal edit"
                 onClick={batalEdit}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-600 transition hover:bg-gray-200 shrink-0">
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-600 transition hover:bg-gray-200 shrink-0 active:scale-95">
                 <IoCloseOutline className="text-xl" />
               </button>
             </div>
@@ -418,14 +418,14 @@ export default function ProfilPage() {
                 type="button"
                 disabled={submitting}
                 onClick={batalEdit}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50">
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 active:scale-[0.96]">
                 <IoCloseOutline className="text-lg" />
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.96] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
                 {submitting ? (
                   <Spinner />
                 ) : (
@@ -536,7 +536,7 @@ export default function ProfilPage() {
                       type="button"
                       disabled={testingSimrs}
                       onClick={handleTesSimrs}
-                      className="shrink-0 cursor-pointer rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 transition hover:bg-blue-100 disabled:opacity-60">
+                      className="shrink-0 cursor-pointer rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 transition hover:bg-blue-100 disabled:opacity-60 active:scale-95">
                       {testingSimrs ? "Memeriksa..." : "Tes Koneksi"}
                     </button>
                   </div>

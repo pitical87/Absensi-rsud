@@ -230,7 +230,7 @@ export default function TopNavbar() {
               aria-expanded={activeMenu === "profile"}
               aria-haspopup="menu"
               aria-label="Menu profil"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-200">
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-200 active:scale-95">
               {userInitials}
             </button>
           </div>
@@ -398,7 +398,7 @@ export default function TopNavbar() {
                 type="button"
                 disabled={loadingUnduh}
                 onClick={() => setActiveModal(null)}
-                className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50">
+                className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 active:scale-[0.96]">
                 Batal
               </button>
               <button
@@ -409,7 +409,7 @@ export default function TopNavbar() {
                     ? handleDownloadJadwal
                     : handleCetakRekap
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 active:scale-[0.96]">
                 {loadingUnduh ? (
                   <>
                     <Spinner />

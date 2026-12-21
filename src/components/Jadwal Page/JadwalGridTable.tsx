@@ -56,7 +56,7 @@ export default function JadwalGridTable({ pegawai, bulan, tahun, hariDalamBulan,
                 <BiCalendar className="text-lg" />
               </button>
 
-              <button type="button" onClick={() => onHapus(p.id)} title="Hapus baris ini" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-400 transition hover:bg-red-50 hover:text-red-600 active:scale-95">
+              <button type="button" onClick={() => onHapus(p.id)} title="Hapus baris ini" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-400 transition hover:bg-red-50 hover:text-red-600">
                 <IoClose className="text-lg" />
               </button>
             </div>
@@ -84,7 +84,7 @@ export default function JadwalGridTable({ pegawai, bulan, tahun, hariDalamBulan,
                       onIsiSemua(p.id, isiShift);
                       setIsiShift("");
                     }}
-                    className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
+                    className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
                   >
                     Isi Semua
                   </button>

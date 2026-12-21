@@ -77,7 +77,7 @@ export default function MonthGrid({
               key={tgl}
               type="button"
               onClick={() => setBuka(tgl)}
-              className={`flex min-h-[52px] flex-col items-center gap-1 rounded-xl border p-1 transition active:scale-[0.96] ${
+              className={`flex min-h-[52px] flex-col items-center gap-1 rounded-xl border p-1 transition active:scale-95 ${
                 minggu
                   ? "border-red-100 bg-red-50/60"
                   : "border-gray-200 bg-white hover:border-blue-300"
@@ -134,7 +134,7 @@ export default function MonthGrid({
                     onChange(buka, String(s.id));
                     setBuka(null);
                   }}
-                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm transition active:scale-[0.99] ${
+                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm transition active:scale-[0.98] ${
                     shiftTerpilih?.id === s.id
                       ? "border-blue-500 bg-blue-50"
                       : "border-gray-200 hover:border-blue-300"
@@ -158,7 +158,7 @@ export default function MonthGrid({
                   onChange(buka, "");
                   setBuka(null);
                 }}
-                className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600 transition hover:bg-red-100 active:scale-[0.99]">
+                className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600 transition hover:bg-red-100 active:scale-[0.98]">
                 <FaRegCalendarTimes />
                 Kosongkan tanggal ini
               </button>
@@ -167,7 +167,7 @@ export default function MonthGrid({
             <button
               type="button"
               onClick={() => setBuka(null)}
-              className="mt-4 w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-700 font-medium hover:bg-gray-50 transition">
+              className="mt-4 w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-700 font-medium hover:bg-gray-50 transition active:scale-[0.98]">
               Batal
             </button>
           </div>

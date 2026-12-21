@@ -206,7 +206,7 @@ export default function PersetujuanLupaAbsen() {
             type="button"
             onClick={() => navigate("/")}
             aria-label="Kembali"
-            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </section>
@@ -352,7 +352,7 @@ export default function PersetujuanLupaAbsen() {
                             putusan: "setuju",
                           })
                         }
-                        className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50">
+                        className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50 active:scale-[0.96]">
                         Verifikasi &amp; Setujui
                       </button>
                       <button
@@ -365,7 +365,7 @@ export default function PersetujuanLupaAbsen() {
                             putusan: "tolak",
                           })
                         }
-                        className="rounded-xl bg-red-100 px-4 py-2.5 text-xs sm:text-sm font-semibold text-red-600 transition hover:bg-red-200 disabled:opacity-50">
+                        className="rounded-xl bg-red-100 px-4 py-2.5 text-xs sm:text-sm font-semibold text-red-600 transition hover:bg-red-200 disabled:opacity-50 active:scale-95">
                         Tolak
                       </button>
                     </div>

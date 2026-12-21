@@ -37,7 +37,7 @@ export default function VerifikasiEmailBanner() {
             <button
               type="button"
               onClick={() => navigate("/verifikasi-email")}
-              className="mt-2 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 active:scale-[0.98]">
+              className="mt-2 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 active:scale-95">
               Verifikasi Sekarang
             </button>
           </div>

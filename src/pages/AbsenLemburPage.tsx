@@ -170,7 +170,7 @@ export default function AbsenLemburPage() {
             <button
               type="button"
               onClick={() => navigate("/", { replace: true })}
-              className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
+              className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-95">
               Kembali ke Beranda
             </button>
           </div>

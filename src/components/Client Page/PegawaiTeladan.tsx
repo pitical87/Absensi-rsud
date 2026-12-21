@@ -7,6 +7,22 @@ import { useAuth } from "../../context/AuthContext";
 import useSharedQuery from "../../hooks/useSharedQuery";
 import Skeleton from "../Skeleton";
 
+function formatDurasiKantor(
+  totalMenit?: number,
+  totalJam?: number,
+): string | null {
+  if (typeof totalMenit === "number" && Number.isFinite(totalMenit)) {
+    const menit = Math.max(0, Math.round(totalMenit));
+    const jam = Math.floor(menit / 60);
+    const sisa = menit % 60;
+    return sisa > 0 ? `${jam}j ${sisa}m di kantor` : `${jam} jam di kantor`;
+  }
+  if (typeof totalJam === "number" && Number.isFinite(totalJam)) {
+    return `${totalJam} jam di kantor`;
+  }
+  return null;
+}
+
 function PeringkatBadge({ rank }: { rank: number }) {
   if (rank === 1) {
     return (
@@ -133,10 +149,18 @@ export default function PegawaiTeladan({
                   <div className="flex shrink-0 flex-col items-end">
                     <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-600 tabular-nums">
                       <FaStar className="text-xs text-amber-400" />
-                      {item.total_bintang}
+                      <span>
+                        {Number(item.rata_bintang).toFixed(2)}
+                        <span className="text-[11px] font-medium text-amber-500/80">
+                          /5
+                        </span>
+                      </span>
                     </span>
                     <span className="text-[11px] text-gray-400 tabular-nums">
-                      Rata {item.rata_bintang}/5
+                      {formatDurasiKantor(
+                        item.total_menit_kerja,
+                        item.total_jam_kerja,
+                      ) ?? `Total ${item.total_bintang}`}
                     </span>
                   </div>
                 </li>

@@ -49,12 +49,12 @@ export default class ErrorBoundary extends Component<Props, State> {
           <div className="mt-6 flex flex-col gap-3">
             <button
               onClick={() => window.location.reload()}
-              className="w-full rounded-xl bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700">
+              className="w-full rounded-xl bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 active:scale-[0.98]">
               Muat Ulang
             </button>
             <button
               onClick={() => window.location.assign("/")}
-              className="w-full rounded-xl border border-gray-300 py-3 font-semibold transition hover:bg-gray-100">
+              className="w-full rounded-xl border border-gray-300 py-3 font-semibold transition hover:bg-gray-100 active:scale-[0.98]">
               Kembali ke Beranda
             </button>
           </div>

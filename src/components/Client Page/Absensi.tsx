@@ -330,8 +330,7 @@ export default function Absensi({
             transition-colors duration-200 cursor-pointer
             hover:bg-blue-100 hover:border-blue-400
             disabled:opacity-50 disabled:hover:bg-white disabled:hover:border-blue-200
-            disabled:cursor-not-allowed
-          ">
+            disabled:cursor-not-allowed active:scale-[0.98]">
             <div className="flex items-center gap-2 sm:gap-3">
               <span
                 className="
@@ -388,8 +387,7 @@ export default function Absensi({
             transition-colors duration-200 cursor-pointer
             hover:bg-blue-100 hover:border-blue-400
             disabled:opacity-50 disabled:hover:bg-white disabled:hover:border-blue-200
-            disabled:cursor-not-allowed
-          ">
+            disabled:cursor-not-allowed active:scale-[0.98]">
             <div className="flex items-center gap-2 sm:gap-3">
               <span
                 className="
@@ -438,7 +436,7 @@ export default function Absensi({
             onClick={() => navigate("/lupa-absen")}
             onPointerEnter={() => prefetchRoute("lupaAbsen")}
             onTouchStart={() => prefetchRoute("lupaAbsen")}
-            className="group w-full rounded-xl border border-amber-300 bg-amber-50/80 p-3 sm:p-4 transition-colors duration-200 cursor-pointer hover:bg-amber-100 hover:border-amber-400">
+            className="group w-full rounded-xl border border-amber-300 bg-amber-50/80 p-3 sm:p-4 transition-colors duration-200 cursor-pointer hover:bg-amber-100 hover:border-amber-400 active:scale-[0.98]">
             <div className="flex items-center gap-3">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-200/80 text-amber-700 transition-colors duration-200 group-hover:bg-amber-600 group-hover:text-white">
                 <HiOutlineExclamationCircle className="text-xl" />

@@ -14,9 +14,13 @@ import {
   HiOutlineDocumentText,
 } from "react-icons/hi";
 import { IoPersonOutline, IoSunny } from "react-icons/io5";
-import { LuInfo } from "react-icons/lu";
 import { PiBuildingOfficeFill } from "react-icons/pi";
-import { getJadwal } from "../../utils/api/Attendence";
+import {
+  getJadwal,
+  getJadwalMingguan,
+  type JadwalMingguanRes,
+} from "../../utils/api/Attendence";
+import { GetTomorrowKey } from "../../utils/DateUtils";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router";
 import { FaFileCircleCheck } from "react-icons/fa6";
@@ -66,9 +70,24 @@ export default function SifSection({
   const navigate = useNavigate();
   const { user, isDokter, can, bawahan, atasan, hakAkses, lemburAktif } =
     useAuth();
+  const [lihatBesok, setLihatBesok] = useState(false);
+  const tomorrowKey = GetTomorrowKey();
+  const fetchTomorrowSchedule = useCallback(
+    () => getJadwalMingguan(tomorrowKey),
+    [tomorrowKey],
+  );
   const { data: jadwalRes, loading: loadingJadwalApi } =
     useSharedQuery<JadwalRes>("jadwal", getJadwal, { enabled: !deferFetch });
-  const shift: ShiftInfo | null = jadwalRes?.sukses
+  const { data: jadwalBesokRes, loading: loadingJadwalBesokApi } =
+    useSharedQuery<JadwalMingguanRes>(
+      `jadwal_besok_${tomorrowKey}`,
+      fetchTomorrowSchedule,
+      {
+        enabled: !deferFetch && !isDokter && lihatBesok,
+        ttl: 15 * 60_000,
+      },
+    );
+  const shiftHariIni: ShiftInfo | null = jadwalRes?.sukses
     ? jadwalRes.shift
     : !deferFetch && !loadingJadwalApi && user?.shift
       ? {
@@ -78,7 +97,14 @@ export default function SifSection({
           jam_pulang: user.shift.jam_pulang,
         }
       : null;
-  const loading = (deferFetch || loadingJadwalApi) && !jadwalRes;
+  const shiftBesok: ShiftInfo | null = jadwalBesokRes?.sukses
+    ? (jadwalBesokRes.data?.find((d) => d.tanggal === tomorrowKey)?.shift ??
+      null)
+    : null;
+  const shift: ShiftInfo | null = lihatBesok ? shiftBesok : shiftHariIni;
+  const loading = lihatBesok
+    ? !isDokter && (deferFetch || loadingJadwalBesokApi) && !jadwalBesokRes
+    : (deferFetch || loadingJadwalApi) && !jadwalRes;
   const [totalPending, setTotalPending] = useState(0);
   const [totalLemburPending, setTotalLemburPending] = useState(0);
   const [totalJadwalPending, setTotalJadwalPending] = useState(0);
@@ -243,16 +269,22 @@ export default function SifSection({
 
   return (
     <section className="flex flex-col w-full items-center gap-2 px-4 sm:px-6 py-4">
-      <h1 className="flex gap-3 items-center w-text-lg w-full font-bold">
-        <BiCalendar /> Shift hari ini
-      </h1>
-      <div
-        className="bg-white border border-gray-300 flex font-semibold
-                  items-center gap-2 w-full rounded-xl p-3 text-blue-500 text-sm">
-        <LuInfo className="text-md font-semibold" />
-        <span className="text-xs">
-          Jadwal diambil dari sistem sesuai penugasan anda
-        </span>
+      <div className="flex w-full items-center justify-between gap-2">
+        <h1 className="flex items-center gap-2.5 text-base sm:text-lg font-bold text-gray-900">
+          <BiCalendar className="shrink-0" />
+          <span>{lihatBesok ? "Shift besok" : "Shift hari ini"}</span>
+        </h1>
+        <button
+          type="button"
+          onClick={() => setLihatBesok((prev) => !prev)}
+          className={`active:scale-95 inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            lihatBesok
+              ? "border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100"
+              : "border-gray-200 bg-white text-gray-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+          }`}>
+          <BiCalendar className="text-sm shrink-0" />
+          <span>{lihatBesok ? "Shift Hari Ini" : "Shift Besok"}</span>
+        </button>
       </div>
       <div className="flex w-full flex-col gap-3 min-[400px]:flex-row">
         {/* Shift */}
@@ -299,7 +331,9 @@ export default function SifSection({
                   Tidak ada jadwal
                 </span>
                 <span className="text-[11px] text-gray-500">
-                  Belum ada shift hari ini
+                  {lihatBesok
+                    ? "Belum ada shift besok"
+                    : "Belum ada shift hari ini"}
                 </span>
               </div>
             )}
@@ -362,7 +396,7 @@ export default function SifSection({
               onClick={() => navigate("/izin")}
               onPointerEnter={() => prefetchRoute("izin")}
               onTouchStart={() => prefetchRoute("izin")}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-2 py-3 text-sm font-medium text-orange-600 transition hover:bg-orange-100">
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-2 py-3 text-sm font-medium text-orange-600 transition hover:bg-orange-100 active:scale-[0.96]">
               <HiOutlineDocumentText size={20} />
               <span>Izin/Cuti</span>
             </button>
@@ -373,7 +407,7 @@ export default function SifSection({
                 onClick={() => navigate("/lembur")}
                 onPointerEnter={() => prefetchRoute("lembur")}
                 onTouchStart={() => prefetchRoute("lembur")}
-                className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-2 py-3 text-sm font-medium text-blue-600 transition hover:bg-blue-100">
+                className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-2 py-3 text-sm font-medium text-blue-600 transition hover:bg-blue-100 active:scale-[0.96]">
                 <BiTimeFive size={20} />
                 <span>Lembur</span>
               </button>
@@ -383,7 +417,7 @@ export default function SifSection({
               onClick={() => navigate("/ubah-jadwal")}
               onPointerEnter={() => prefetchRoute("ubahJadwal")}
               onTouchStart={() => prefetchRoute("ubahJadwal")}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-3 text-sm font-medium text-indigo-600 transition hover:bg-indigo-100">
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-3 text-sm font-medium text-indigo-600 transition hover:bg-indigo-100 active:scale-[0.96]">
               <BiCalendarEdit size={20} />
               <span>Perubahan Shift</span>
             </button>
@@ -391,7 +425,7 @@ export default function SifSection({
             <button
               type="button"
               onClick={() => setShowMappingSimrs(true)}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-2 py-3 text-sm font-medium text-teal-600 transition hover:bg-teal-100">
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-2 py-3 text-sm font-medium text-teal-600 transition hover:bg-teal-100 active:scale-[0.96]">
               <BiServer size={20} />
               <span>Mapping SIMRS</span>
             </button>
@@ -410,7 +444,7 @@ export default function SifSection({
               <button
                 type="button"
                 onClick={() => setShowPoliHariIni(true)}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-2 py-3 text-center text-sm font-medium text-sky-600 transition hover:bg-sky-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-2 py-3 text-center text-sm font-medium text-sky-600 transition hover:bg-sky-100 active:scale-[0.96]">
                 <FaStethoscope size={19} />
                 <span>Polik Hari ini</span>
                 {simrsCounts.poli_belum > 0 && (
@@ -426,7 +460,7 @@ export default function SifSection({
               <button
                 type="button"
                 onClick={() => setShowPasienRanap(true)}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-2 py-3 text-center text-sm font-medium text-rose-600 transition hover:bg-rose-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-2 py-3 text-center text-sm font-medium text-rose-600 transition hover:bg-rose-100 active:scale-[0.96]">
                 <FaProcedures size={20} />
                 <span>Pasien Ranap</span>
                 {simrsCounts.pasien_ranap > 0 && (
@@ -442,7 +476,7 @@ export default function SifSection({
               <button
                 type="button"
                 onClick={() => setShowKonsultasiMedik(true)}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-2 py-3 text-center text-sm font-medium text-violet-600 transition hover:bg-violet-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-2 py-3 text-center text-sm font-medium text-violet-600 transition hover:bg-violet-100 active:scale-[0.96]">
                 <BiMessageSquareDetail size={20} />
                 <span>Konsultasi Medik</span>
                 {simrsCounts.konsultasi_belum > 0 && (
@@ -477,7 +511,7 @@ export default function SifSection({
                 onClick={() => navigate("/kelola-jadwal")}
                 onPointerEnter={() => prefetchRoute("kelolaJadwal")}
                 onTouchStart={() => prefetchRoute("kelolaJadwal")}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-2 py-3 text-sm font-medium text-sky-600 transition hover:bg-sky-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-2 py-3 text-sm font-medium text-sky-600 transition hover:bg-sky-100 active:scale-[0.96]">
                 <BiCalendarWeek size={20} />
                 <span>Kelola Jadwal</span>
                 {!loadingIzin && totalPending > 0 && (
@@ -493,7 +527,7 @@ export default function SifSection({
                 onClick={() => navigate("/persetujuan")}
                 onPointerEnter={() => prefetchRoute("persetujuan")}
                 onTouchStart={() => prefetchRoute("persetujuan")}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-2 py-3 text-sm font-medium text-orange-600 transition hover:bg-orange-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-2 py-3 text-sm font-medium text-orange-600 transition hover:bg-orange-100 active:scale-[0.96]">
                 <FaFileCircleCheck size={20} />
                 <span>Izin</span>
                 {!loadingIzin && totalPending > 0 && (
@@ -510,7 +544,7 @@ export default function SifSection({
                 onClick={() => navigate("/persetujuan-lembur")}
                 onPointerEnter={() => prefetchRoute("persetujuanLembur")}
                 onTouchStart={() => prefetchRoute("persetujuanLembur")}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-2 py-3 text-sm font-medium text-blue-600 transition hover:bg-blue-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-2 py-3 text-sm font-medium text-blue-600 transition hover:bg-blue-100 active:scale-[0.96]">
                 <FaFileCircleCheck size={20} />
                 <span>Lembur</span>
                 {!loadingLembur && totalLemburPending > 0 && (
@@ -526,7 +560,7 @@ export default function SifSection({
                 onClick={() => navigate("/persetujuan-jadwal")}
                 onPointerEnter={() => prefetchRoute("persetujuanJadwal")}
                 onTouchStart={() => prefetchRoute("persetujuanJadwal")}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-3 text-sm font-medium text-indigo-600 transition hover:bg-indigo-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-3 text-sm font-medium text-indigo-600 transition hover:bg-indigo-100 active:scale-[0.96]">
                 <FaFileCircleCheck size={20} />
                 <span>Perubahan Jadwal</span>
                 {!loadingJadwal && totalJadwalPending > 0 && (
@@ -543,7 +577,7 @@ export default function SifSection({
                 onClick={() => navigate("/persetujuan-lupa-absen")}
                 onPointerEnter={() => prefetchRoute("persetujuanLupaAbsen")}
                 onTouchStart={() => prefetchRoute("persetujuanLupaAbsen")}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-2 py-3 text-sm font-medium text-amber-700 transition hover:bg-amber-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-2 py-3 text-sm font-medium text-amber-700 transition hover:bg-amber-100 active:scale-[0.96]">
                 <FaFileCircleCheck size={20} />
                 <span>Lupa absen</span>
                 {!loadingLupaAbsen && totalLupaAbsenPending > 0 && (
@@ -558,7 +592,7 @@ export default function SifSection({
               <button
                 type="button"
                 onClick={() => setShowRekapBulanan(true)}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-3 text-sm font-medium text-emerald-600 transition hover:bg-emerald-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-3 text-sm font-medium text-emerald-600 transition hover:bg-emerald-100 active:scale-[0.96]">
                 <HiOutlineDocumentReport size={20} />
                 <span>Rekap Bulanan</span>
               </button>
@@ -568,7 +602,7 @@ export default function SifSection({
               <button
                 type="button"
                 onClick={() => setShowRekapLogbook(true)}
-                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-2 py-3 text-sm font-medium text-violet-600 transition hover:bg-violet-100">
+                className="relative flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-2 py-3 text-sm font-medium text-violet-600 transition hover:bg-violet-100 active:scale-[0.96]">
                 <HiOutlineClipboardList size={20} />
                 <span>Rekap Logbook</span>
               </button>

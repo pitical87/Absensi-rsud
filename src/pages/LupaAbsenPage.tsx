@@ -252,7 +252,7 @@ export default function LupaAbsenPage() {
             type="button"
             onClick={() => navigate("/")}
             aria-label="Kembali"
-            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </div>
@@ -470,7 +470,7 @@ export default function LupaAbsenPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting || tanggalTersedia.length === 0}
-                  className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                  className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]">
                   {isSubmitting
                     ? "Mengirim Pengajuan..."
                     : "Kirim Pengajuan Lupa Absen"}
@@ -547,7 +547,7 @@ export default function LupaAbsenPage() {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(item.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 transition">
+                        className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 transition active:scale-95">
                         <FaRegTrashAlt />
                         Batalkan
                       </button>

@@ -238,7 +238,7 @@ export default function MappingSimrsModal({ isOpen, onClose, onSaved }: Props) {
                   type="button"
                   disabled={testing}
                   onClick={handleTesKoneksi}
-                  className="rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-600 transition hover:bg-blue-50 disabled:opacity-60">
+                  className="rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-600 transition hover:bg-blue-50 disabled:opacity-60 active:scale-95">
                   {testing ? "Memeriksa..." : "Tes Koneksi"}
                 </button>
               </div>
@@ -303,7 +303,7 @@ export default function MappingSimrsModal({ isOpen, onClose, onSaved }: Props) {
                 type="button"
                 disabled={checking || saving}
                 onClick={handleCheck}
-                className="shrink-0 rounded-xl border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100 disabled:opacity-60">
+                className="shrink-0 rounded-xl border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-100 disabled:opacity-60 active:scale-95">
                 {checking ? "Cek..." : "Check"}
               </button>
             </div>
@@ -326,13 +326,13 @@ export default function MappingSimrsModal({ isOpen, onClose, onSaved }: Props) {
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50">
+              className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 active:scale-[0.96]">
               Tutup
             </button>
             <button
               type="submit"
               disabled={saving || !verifiedKode || verifiedKode !== inputKode.trim()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 active:scale-[0.96]">
               {saving ? (
                 <>
                   <Spinner className="h-4 w-4" />

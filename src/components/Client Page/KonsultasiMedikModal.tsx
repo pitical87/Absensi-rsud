@@ -270,7 +270,7 @@ export default function KonsultasiMedikModal({
                 disabled={submitting}
                 onClick={() => setSelected(null)}
                 aria-label="Kembali ke daftar konsultasi"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-gray-600 transition hover:bg-gray-200 disabled:opacity-50">
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-gray-600 transition hover:bg-gray-200 disabled:opacity-50 active:scale-95">
                 <FaArrowLeft size={15} />
               </button>
             ) : (
@@ -417,7 +417,7 @@ export default function KonsultasiMedikModal({
                 type="button"
                 disabled={submitting}
                 onClick={() => setSelected(null)}
-                className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50">
+                className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 active:scale-[0.96]">
                 Batal
               </button>
               <button
@@ -425,7 +425,7 @@ export default function KonsultasiMedikModal({
                 disabled={
                   submitting || !diagnosaJawaban.trim() || !uraianJawaban.trim()
                 }
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 active:scale-[0.96]">
                 {submitting ? (
                   <>
                     <Spinner className="h-4 w-4" />
@@ -449,7 +449,7 @@ export default function KonsultasiMedikModal({
                   <button
                     type="button"
                     onClick={() => setFilterStatus("semua")}
-                    className={`rounded-xl border px-2.5 py-2 text-center transition ${
+                    className={`active:scale-95 rounded-xl border px-2.5 py-2 text-center transition ${
                       filterStatus === "semua"
                         ? "border-violet-300 bg-violet-50 text-violet-700"
                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -462,7 +462,7 @@ export default function KonsultasiMedikModal({
                   <button
                     type="button"
                     onClick={() => setFilterStatus("belum")}
-                    className={`rounded-xl border px-2.5 py-2 text-center transition ${
+                    className={`active:scale-95 rounded-xl border px-2.5 py-2 text-center transition ${
                       filterStatus === "belum"
                         ? "border-amber-300 bg-amber-50 text-amber-700"
                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -475,7 +475,7 @@ export default function KonsultasiMedikModal({
                   <button
                     type="button"
                     onClick={() => setFilterStatus("sudah")}
-                    className={`rounded-xl border px-2.5 py-2 text-center transition ${
+                    className={`active:scale-95 rounded-xl border px-2.5 py-2 text-center transition ${
                       filterStatus === "sudah"
                         ? "border-emerald-300 bg-emerald-50 text-emerald-700"
                         : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -520,14 +520,14 @@ export default function KonsultasiMedikModal({
                         onClose();
                         onOpenMapping();
                       }}
-                      className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700">
+                      className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 active:scale-95">
                       Buka Mapping SIMRS
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => muatData(true)}
-                      className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                      className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 active:scale-95">
                       Coba Lagi
                     </button>
                   )}
@@ -629,11 +629,11 @@ export default function KonsultasiMedikModal({
                         <button
                           type="button"
                           onClick={() => bukaFormJawab(item)}
-                          className={
+                          className={`active:scale-95 ${
                             item.sudah_dijawab
                               ? "rounded-xl border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
                               : "inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-700"
-                          }>
+                          }`}>
                           <FiSend size={12} />
                           <span>
                             {item.sudah_dijawab
@@ -652,7 +652,7 @@ export default function KonsultasiMedikModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.98]">
                 Tutup
               </button>
             </div>

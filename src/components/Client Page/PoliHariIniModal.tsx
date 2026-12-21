@@ -237,7 +237,7 @@ export default function PoliHariIniModal({
               <button
                 type="button"
                 onClick={() => setFilterStatus("semua")}
-                className={`rounded-xl border px-2.5 py-2 text-center transition ${
+                className={`active:scale-95 rounded-xl border px-2.5 py-2 text-center transition ${
                   filterStatus === "semua"
                     ? "border-sky-300 bg-sky-50 text-sky-700"
                     : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -250,7 +250,7 @@ export default function PoliHariIniModal({
               <button
                 type="button"
                 onClick={() => setFilterStatus("belum")}
-                className={`rounded-xl border px-2.5 py-2 text-center transition ${
+                className={`active:scale-95 rounded-xl border px-2.5 py-2 text-center transition ${
                   filterStatus === "belum"
                     ? "border-amber-300 bg-amber-50 text-amber-700"
                     : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -263,7 +263,7 @@ export default function PoliHariIniModal({
               <button
                 type="button"
                 onClick={() => setFilterStatus("sudah")}
-                className={`rounded-xl border px-2.5 py-2 text-center transition ${
+                className={`active:scale-95 rounded-xl border px-2.5 py-2 text-center transition ${
                   filterStatus === "sudah"
                     ? "border-emerald-300 bg-emerald-50 text-emerald-700"
                     : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
@@ -309,14 +309,14 @@ export default function PoliHariIniModal({
                     onClose();
                     onOpenMapping();
                   }}
-                  className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700">
+                  className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 active:scale-95">
                   Buka Mapping SIMRS
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => muatData(true)}
-                  className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                  className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 active:scale-95">
                   Coba Lagi
                 </button>
               )}
@@ -388,7 +388,7 @@ export default function PoliHariIniModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+            className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-[0.98]">
             Tutup
           </button>
         </div>

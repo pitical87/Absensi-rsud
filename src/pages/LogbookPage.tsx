@@ -157,7 +157,7 @@ export default function LogbookPage() {
             type="button"
             aria-label="Kembali"
             onClick={() => navigate("/")}
-            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </div>
@@ -169,7 +169,7 @@ export default function LogbookPage() {
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] ${
+              className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-95 ${
                 tab === t
                   ? "bg-blue-600 text-white shadow-sm"
                   : "text-gray-600 hover:bg-gray-50"
@@ -190,7 +190,7 @@ export default function LogbookPage() {
         <button
           type="button"
           onClick={() => setRiwayatOpen(true)}
-          className="flex w-full items-center gap-3 rounded-3xl border border-gray-100 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:bg-blue-50/40 active:scale-[0.99]">
+          className="flex w-full items-center gap-3 rounded-3xl border border-gray-100 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:bg-blue-50/40 active:scale-[0.98]">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-xl text-blue-600">
             <RiFileHistoryLine />
           </div>

@@ -228,7 +228,7 @@ export default function LemburPage() {
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+            className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </div>
@@ -601,7 +601,7 @@ export default function LemburPage() {
                         {r.status === "Menunggu" && (
                           <button
                             onClick={() => setConfirmDeleteId(r.id)}
-                            className="group flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600 active:scale-95 transition-all duration-200 cursor-pointer"
+                            className="group flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600 transition-all duration-200 cursor-pointer"
                             title="Batalkan pengajuan">
                             <FaRegTrashAlt className="text-xl transition-transform duration-200 group-hover:scale-110" />
                           </button>

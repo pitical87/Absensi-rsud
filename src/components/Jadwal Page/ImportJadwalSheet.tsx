@@ -142,7 +142,7 @@ export default function ImportJadwalSheet({
               type="button"
               onClick={tutup}
               disabled={mengimpor}
-              className="w-9 h-9 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center text-lg hover:bg-gray-200 transition shrink-0 disabled:opacity-50">
+              className="w-9 h-9 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center text-lg hover:bg-gray-200 transition shrink-0 disabled:opacity-50 active:scale-95">
               <IoClose />
             </button>
           </div>
@@ -170,7 +170,7 @@ export default function ImportJadwalSheet({
                 type="button"
                 onClick={unduhTemplate}
                 disabled={mengunduh}
-                className="shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100 transition disabled:opacity-50">
+                className="shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100 transition disabled:opacity-50 active:scale-95">
                 {mengunduh ? "Mengunduh..." : "Unduh"}
               </button>
             </div>
@@ -251,14 +251,14 @@ export default function ImportJadwalSheet({
               type="button"
               onClick={tutup}
               disabled={mengimpor}
-              className="flex-1 rounded-xl border border-gray-300 py-3 font-semibold text-gray-700 hover:bg-gray-50 transition disabled:opacity-50">
+              className="flex-1 rounded-xl border border-gray-300 py-3 font-semibold text-gray-700 hover:bg-gray-50 transition disabled:opacity-50 active:scale-[0.96]">
               Tutup
             </button>
             <button
               type="button"
               onClick={() => setKonfirmasi(true)}
               disabled={!berkas || mengimpor || Boolean(hasil)}
-              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-semibold text-white hover:bg-blue-700 transition disabled:cursor-not-allowed disabled:bg-gray-300">
+              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-semibold text-white hover:bg-blue-700 transition disabled:cursor-not-allowed disabled:bg-gray-300 active:scale-[0.96]">
               {mengimpor ? "Mengimpor..." : "Import"}
             </button>
           </div>

@@ -346,7 +346,7 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={() => setConfirmReset(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 active:scale-[0.98]">
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 active:scale-95">
             <BiReset className="text-sm" />
             Reset
           </button>
@@ -654,7 +654,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={submitting || loadingMaster}
-          className="mt-1 flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99] disabled:opacity-60">
+          className="mt-1 flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60">
           {submitting ? (
             <>
               <Spinner />
@@ -673,7 +673,7 @@ export default function RegisterPage() {
         <Link to="/login">
           <button
             type="button"
-            className="w-full rounded-2xl border border-blue-500 bg-white py-3 text-sm font-bold text-blue-600 transition hover:bg-blue-50">
+            className="w-full rounded-2xl border border-blue-500 bg-white py-3 text-sm font-bold text-blue-600 transition hover:bg-blue-50 active:scale-[0.98]">
             Masuk
           </button>
         </Link>

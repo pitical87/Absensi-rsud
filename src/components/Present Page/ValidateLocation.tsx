@@ -57,7 +57,7 @@ export default function ValidateLocation({ setCurrentStep, onNext }: Props) {
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="w-full rounded-xl bg-red-600 py-3 text-white font-semibold cursor-pointer hover:bg-red-700 transition-colors">
+          className="w-full rounded-xl bg-red-600 py-3 text-white font-semibold cursor-pointer hover:bg-red-700 transition-colors active:scale-[0.98]">
           Kembali
         </button>
 
@@ -69,7 +69,7 @@ export default function ValidateLocation({ setCurrentStep, onNext }: Props) {
             onNext(location, distance);
             setCurrentStep(1);
           }}
-          className="w-full rounded-xl py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 enabled:bg-blue-600 enabled:text-white enabled:hover:bg-blue-700 enabled:cursor-pointer">
+          className="w-full rounded-xl py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 enabled:bg-blue-600 enabled:text-white enabled:hover:bg-blue-700 enabled:cursor-pointer active:scale-[0.98]">
           Lanjut
         </button>
       </div>

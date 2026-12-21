@@ -148,7 +148,7 @@ export default function LogBookTemplateModal({
             type="button"
             aria-label="Tutup"
             onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-xl text-gray-600 transition hover:bg-gray-200">
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-xl text-gray-600 transition hover:bg-gray-200 active:scale-95">
             ×
           </button>
         </div>
@@ -167,7 +167,7 @@ export default function LogBookTemplateModal({
           <button
             type="submit"
             disabled={templateSaving}
-            className="flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4">
+            className="flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 active:scale-95">
             {templateSaving ? (
               <>
                 <Spinner className="h-4 w-4" />
@@ -216,7 +216,7 @@ export default function LogBookTemplateModal({
                         aria-label="Simpan"
                         onClick={() => handleSaveTemplateEdit(t.id)}
                         disabled={templateUpdating}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+                        className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 active:scale-95">
                         {templateUpdating ? (
                           <Spinner className="h-4 w-4" />
                         ) : (
@@ -233,7 +233,7 @@ export default function LogBookTemplateModal({
                         type="button"
                         aria-label="Batal"
                         onClick={() => setTemplateEditingId(null)}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 text-gray-600 transition hover:bg-gray-50">
+                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 text-gray-600 transition hover:bg-gray-50 active:scale-95">
                         <LuX className="text-base" />
                       </button>
                       <span className={TOOLTIP}>Batal</span>
@@ -246,12 +246,12 @@ export default function LogBookTemplateModal({
                       <button
                         onClick={() => handleDeleteTemplate(t.id)}
                         disabled={templateDeleting}
-                        className="flex-1 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none">
+                        className="flex-1 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none active:scale-[0.96]">
                         {templateDeleting ? "Menghapus..." : "Ya, Hapus"}
                       </button>
                       <button
                         onClick={() => setTemplateConfirmDeleteId(null)}
-                        className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 sm:flex-none">
+                        className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 sm:flex-none active:scale-[0.96]">
                         Batal
                       </button>
                     </div>
@@ -268,7 +268,7 @@ export default function LogBookTemplateModal({
                           type="button"
                           aria-label="Pakai"
                           onClick={() => onApply(t.isi)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-600 transition hover:bg-blue-100">
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-600 transition hover:bg-blue-100 active:scale-95">
                           <LuCheck className="text-base" />
                         </button>
                         <span className={TOOLTIP}>Pakai</span>
@@ -279,7 +279,7 @@ export default function LogBookTemplateModal({
                           type="button"
                           aria-label="Edit"
                           onClick={() => startTemplateEdit(t)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50">
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-50 active:scale-95">
                           <LuPenLine className="text-base" />
                         </button>
                         <span className={TOOLTIP}>Edit</span>
@@ -290,7 +290,7 @@ export default function LogBookTemplateModal({
                           type="button"
                           aria-label="Hapus"
                           onClick={() => setTemplateConfirmDeleteId(t.id)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 text-red-500 transition hover:bg-red-50">
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 text-red-500 transition hover:bg-red-50 active:scale-95">
                           <MdDeleteForever className="text-base" />
                         </button>
                         <span className={TOOLTIP}>Hapus</span>

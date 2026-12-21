@@ -357,7 +357,7 @@ export default function ConfirmPresent({
           type="button"
           aria-expanded={showDetail}
           onClick={() => setShowDetail((prev) => !prev)}
-          className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 text-left text-sm font-medium text-gray-700 transition hover:bg-gray-100">
+          className="flex w-full items-center justify-between bg-gray-50 px-4 py-3 text-left text-sm font-medium text-gray-700 transition hover:bg-gray-100 active:scale-[0.98]">
           <span>Detail Lainnya</span>
           <HiOutlineChevronDown
             className={`text-lg text-gray-500 transition-transform duration-200 ${
@@ -412,7 +412,7 @@ export default function ConfirmPresent({
           type="button"
           disabled={submitting}
           onClick={() => setCurrentStep(1)}
-          className="flex-1 rounded-xl border border-gray-300 py-3 font-semibold cursor-pointer hover:bg-gray-100 transition-colors disabled:cursor-not-allowed disabled:opacity-50">
+          className="flex-1 rounded-xl border border-gray-300 py-3 font-semibold cursor-pointer hover:bg-gray-100 transition-colors disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.96]">
           Kembali
         </button>
 
@@ -420,7 +420,7 @@ export default function ConfirmPresent({
           type="button"
           onClick={handleSubmit}
           disabled={submitting || !isWithinRadius}
-          className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-3 text-white font-semibold cursor-pointer hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+          className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-3 text-white font-semibold cursor-pointer hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 active:scale-[0.96]">
           {submitting ? (
             <>
               <Spinner className="h-4 w-4 shrink-0" />

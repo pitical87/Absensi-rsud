@@ -131,7 +131,7 @@ export default function PersetujuanLembur() {
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+                className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
                 <IoArrowBack />
               </button>
             </section>
@@ -218,7 +218,7 @@ export default function PersetujuanLembur() {
                                     putusan: "setuju",
                                   })
                                 }
-                                className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50">
+                                className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50 active:scale-95">
                                 Setujui
                               </button>
                               <button
@@ -230,7 +230,7 @@ export default function PersetujuanLembur() {
                                     putusan: "tolak",
                                   })
                                 }
-                                className="rounded-xl bg-red-100 px-6 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-200 disabled:opacity-50">
+                                className="rounded-xl bg-red-100 px-6 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-200 disabled:opacity-50 active:scale-95">
                                 Tolak
                               </button>
                             </div>

@@ -324,7 +324,7 @@ export default function KelolaJadwalPage() {
             <p className="text-sm text-gray-500">Kelola jadwal pegawai per bulan.</p>
           </div>
 
-          <button type="button" onClick={kembali} className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0">
+          <button type="button" onClick={kembali} className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl hover:bg-gray-200 transition shrink-0 active:scale-95">
             <IoArrowBack />
           </button>
         </div>
@@ -354,7 +354,7 @@ export default function KelolaJadwalPage() {
                   type="button"
                   onClick={() => setImportOpen(true)}
                   title="Import jadwal dari Excel"
-                  className="w-11 h-11 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl hover:bg-blue-200 transition shrink-0"
+                  className="w-11 h-11 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl hover:bg-blue-200 transition shrink-0 active:scale-95"
                 >
                   <IoCloudUploadOutline />
                 </button>
@@ -435,7 +435,7 @@ export default function KelolaJadwalPage() {
                         <button
                           type="button"
                           onClick={() => setConfirmKosong(true)}
-                          className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600 transition hover:bg-red-100 active:scale-[0.98]"
+                          className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-600 transition hover:bg-red-100 active:scale-95"
                         >
                           <FaRegTrashAlt />
                           Kosongkan Semua
@@ -464,7 +464,7 @@ export default function KelolaJadwalPage() {
                   <button
                     type="button"
                     onClick={() => setPickerOpen(true)}
-                    className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition-all duration-200 hover:bg-blue-700 active:scale-[0.98]"
+                    className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition-all duration-200 hover:bg-blue-700 active:scale-95"
                   >
                     <IoPersonAddOutline className="text-lg" />
                     Pilih Pegawai

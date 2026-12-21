@@ -435,13 +435,13 @@ export default function ValidateSelfie({
             <button
               type="button"
               onClick={() => setCurrentStep(0)}
-              className="flex-1 rounded-xl border border-gray-300 py-3 font-semibold transition-colors hover:bg-gray-100">
+              className="flex-1 rounded-xl border border-gray-300 py-3 font-semibold transition-colors hover:bg-gray-100 active:scale-[0.96]">
               Kembali
             </button>
             <button
               type="button"
               onClick={retryCamera}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700">
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700 active:scale-[0.96]">
               <FiRefreshCw />
               Coba Lagi
             </button>
@@ -504,14 +504,14 @@ export default function ValidateSelfie({
               <button
                 type="button"
                 onClick={() => setCurrentStep(0)}
-                className="w-full rounded-xl border border-gray-300 py-3 font-semibold cursor-pointer hover:bg-gray-100 transition-colors">
+                className="w-full rounded-xl border border-gray-300 py-3 font-semibold cursor-pointer hover:bg-gray-100 transition-colors active:scale-[0.98]">
                 Kembali
               </button>
               <button
                 type="button"
                 onClick={capture}
                 disabled={!canCapture}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500">
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 active:scale-[0.98]">
                 <CiCamera className="text-xl" />
                 Ambil Foto
               </button>
@@ -521,14 +521,14 @@ export default function ValidateSelfie({
               <button
                 type="button"
                 onClick={retake}
-                className="flex-1 rounded-xl border border-gray-300 py-3 font-semibold transition-colors hover:bg-gray-100">
+                className="flex-1 rounded-xl border border-gray-300 py-3 font-semibold transition-colors hover:bg-gray-100 active:scale-[0.96]">
                 Ulangi
               </button>
 
               <button
                 type="button"
                 onClick={lanjutDenganFoto}
-                className="flex-1 rounded-xl bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700">
+                className="flex-1 rounded-xl bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700 active:scale-[0.96]">
                 Lanjut
               </button>
             </div>
@@ -565,13 +565,13 @@ export default function ValidateSelfie({
               <button
                 type="button"
                 onClick={retake}
-                className="flex-1 rounded-xl border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
+                className="flex-1 rounded-xl border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 active:scale-[0.96]">
                 Ambil Ulang
               </button>
               <button
                 type="button"
                 onClick={lanjutDenganFoto}
-                className="flex-1 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
+                className="flex-1 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-[0.96]">
                 Tetap Lanjut
               </button>
             </div>
