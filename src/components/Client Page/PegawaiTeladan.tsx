@@ -10,6 +10,13 @@ import { useAuth } from "../../context/AuthContext";
 import useSharedQuery from "../../hooks/useSharedQuery";
 import Skeleton from "../Skeleton";
 
+function formatSkor(nilai?: number, maksDesimal = 2): string {
+  if (typeof nilai !== "number" || !Number.isFinite(nilai)) return "0";
+  const factor = 10 ** maksDesimal;
+  const rounded = Math.round(nilai * factor) / factor;
+  return rounded.toFixed(maksDesimal).replace(/\.?0+$/, "");
+}
+
 function formatDurasiKantor(
   totalMenit?: number,
   totalJam?: number,
@@ -300,7 +307,7 @@ export default function PegawaiTeladan({
                       )}
                       <p className="mt-0.5 text-[11px] text-gray-400">
                         <span className="font-medium text-amber-600">
-                          ★ {Number(item.rata_bintang).toFixed(2)}
+                          ★ {formatSkor(item.rata_bintang, 2)}
                         </span>
                         {durasiEfektif && <> · {durasiEfektif}</>}
                         {typeof item.hari_logbook === "number" && (
@@ -324,14 +331,14 @@ export default function PegawaiTeladan({
                     {hasSkorTotal ? (
                       <>
                         <span className="text-sm font-bold text-amber-600 tabular-nums">
-                          {Number(item.skor_total).toFixed(1)}
+                          {formatSkor(item.skor_total, 2)}
                           <span className="text-[11px] font-medium text-gray-400">
                             /100
                           </span>
                         </span>
                         <span className="text-[10px] text-gray-400 tabular-nums">
-                          Ktp {Number(item.skor_ketepatan ?? 0).toFixed(0)} · Knj{" "}
-                          {Number(item.skor_kinerja ?? 0).toFixed(0)}
+                          Ktp {formatSkor(item.skor_ketepatan, 2)} · Knj{" "}
+                          {formatSkor(item.skor_kinerja, 2)}
                         </span>
                       </>
                     ) : (
@@ -339,14 +346,14 @@ export default function PegawaiTeladan({
                         <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-600 tabular-nums">
                           <FaStar className="text-xs text-amber-400" />
                           <span>
-                            {Number(item.rata_bintang).toFixed(2)}
+                            {formatSkor(item.rata_bintang, 2)}
                             <span className="text-[11px] font-medium text-amber-500/80">
                               /5
                             </span>
                           </span>
                         </span>
                         <span className="text-[11px] text-gray-400 tabular-nums">
-                          {durasiEfektif ?? `Total ${item.total_bintang}`}
+                          {durasiEfektif ?? `Total ${formatSkor(item.total_bintang, 2)}`}
                         </span>
                       </>
                     )}
