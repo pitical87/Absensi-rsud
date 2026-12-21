@@ -137,6 +137,7 @@ export type PegawaiTeladanItem = {
   hari_tercatat: number;
   total_bintang: number;
   rata_bintang: number;
+  tepat_waktu_masuk?: number;
   total_menit_kerja?: number;
   total_jam_kerja?: number;
   jumlah_telat: number;

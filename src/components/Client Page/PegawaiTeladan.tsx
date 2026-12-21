@@ -134,6 +134,14 @@ export default function PegawaiTeladan({
                       )}
                       <p className="mt-0.5 text-[11px] text-gray-400">
                         {item.hari_tercatat} hr
+                        {typeof item.tepat_waktu_masuk === "number" && (
+                          <>
+                            {" · "}
+                            <span className="font-medium text-emerald-600">
+                              {item.tepat_waktu_masuk}× tepat masuk
+                            </span>
+                          </>
+                        )}
                         {" · "}
                         {item.jumlah_telat === 0 ? (
                           <span className="font-medium text-emerald-600">
