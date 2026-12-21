@@ -142,6 +142,19 @@ export default function PegawaiTeladan({
                             </span>
                           </>
                         )}
+                        {typeof item.hari_logbook === "number" && (
+                          <>
+                            {" · "}
+                            <span
+                              className={
+                                item.logbook_lengkap
+                                  ? "font-medium text-blue-600"
+                                  : undefined
+                              }>
+                              Logbook {item.hari_logbook}/{item.hari_tercatat}
+                            </span>
+                          </>
+                        )}
                         {" · "}
                         {item.jumlah_telat === 0 ? (
                           <span className="font-medium text-emerald-600">

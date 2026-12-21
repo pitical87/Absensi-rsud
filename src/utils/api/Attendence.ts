@@ -140,6 +140,8 @@ export type PegawaiTeladanItem = {
   tepat_waktu_masuk?: number;
   total_menit_kerja?: number;
   total_jam_kerja?: number;
+  hari_logbook?: number;
+  logbook_lengkap?: boolean;
   jumlah_telat: number;
   hari_bintang_lima: number;
 };
